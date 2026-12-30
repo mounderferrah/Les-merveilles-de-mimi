@@ -1,6 +1,6 @@
 # 0002 — 3D calligraphy hero instead of video
 
-**Date:** 2026-12-30 · **Status:** Accepted
+**Date:** 2026-12-30 · **Status:** Superseded by 0003
 
 ## Context
 

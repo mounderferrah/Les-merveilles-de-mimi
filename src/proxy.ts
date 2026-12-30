@@ -33,6 +33,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Skip Next.js internals, static files, and files with extensions
-    '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:jpg|jpeg|png|gif|webp|svg|mp4|ico|txt|xml|json)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:jpg|jpeg|png|gif|webp|svg|mp4|ico|txt|xml|json|js)$).*)',
   ],
 };

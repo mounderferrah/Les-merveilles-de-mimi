@@ -59,26 +59,32 @@ src/
     page.tsx            — home page ('use client' — Preloader gate + section stack)
     globals.css         — Tailwind base + custom utilities
     collection/
-      page.tsx          — gallery page: category filter + CreationCard grid + lightbox
+      page.tsx          — collection under the dome: title, filter bar, SweetCard grid, last words, window
   components/
     Preloader.tsx       — entrance animation (server-rendered + CSS only; must work before JS loads)
     Navbar.tsx          — site nav
-    Hero.tsx            — full-screen hero: wordmark over the 3D calligraphy sheet
-    HeroCalligraphy.tsx — flat ink SVG first, then lib/calligraphyScene.ts (three.js) on top of it
-    Story.tsx           — brand story "13 Ans de Douce Tradition"
-    Numbers.tsx         — animated counters (13+yr, 1000+clients, 3000+boxes, 100% handmade)
-    RibbonGallery.tsx   — 3 infinite-scroll ribbon strips + lightbox
-    Signature.tsx       — quote section with circular CSS ornament
-    Testimonials.tsx    — auto-rotating testimonial carousel (5 reviews)
-    Instagram.tsx       — Instagram CTA section
-    Footer.tsx          — contact info, nav, social links
-    CreationLightbox.tsx — shared modal: image carousel, keyboard nav, swipe, WhatsApp/IG CTAs
+    Journey.tsx         — the illuminated wheel that travels through the home page (lib/journey, WebGL2 in a worker); [data-stop] marks its places
+    Hero.tsx            — full-screen hero: title, tagline and CTAs; the wheel stands open around them
+    HeroIllumination.tsx — starts the hero's baked title (lib/hero, WebGL2 in a worker)
+    Wordmark.tsx        — the title as outlines + real text; honey and dough grow into these shapes
+    Story.tsx           — brand story "16 Ans de Douce Tradition", with Numbers beside it: one screen
+    Numbers.tsx         — medallion with four counters (16+yr, 1000+clients, 3000+boxes, 100% handmade), used by Story
+    RibbonGallery.tsx   — one draggable illuminated garden with 3 rows of photos in its openings; click → collection
+    Signature.tsx       — quote over the Eid table
+    EidTable.tsx        — lantern photo, then lib/tray on top of it: living flame, bronze tray of 3D gâteaux
+    Moments.tsx         — latest Instagram posts as an arcade, and 5 reviews in a medallion
+    Finale.tsx          — end of the home page: contact info, nav, social links in the heart of the wheel
+    Footer.tsx          — the same for the collection page
+    CollectionDome.tsx  — starts lib/dome behind the collection; tells it where [data-opening], [data-sweet], [data-end] are
+    SweetCard.tsx       — one sweet in its tiled arch, with price and WhatsApp order
+    ProductPhoto.tsx    — product photo, whichever file format it was saved in
+    CreationLightbox.tsx — window onto one sweet: zoom (lib/zoom.ts), previous/next, order
     SmoothScroll.tsx    — Lenis smooth scroll wrapper
 public/
   *.jpg                 — 6 product photos (2 products still missing images)
 ```
 
-**Data model** (inline, no DB): `Creation { id, name, category, color, description, price, images[] }`. All 8 creations defined in `collection/page.tsx`; 6 of those reused in `RibbonGallery.tsx`.
+**Data model** (no DB): `Product` in `src/data/products.ts`, 21 products, used by the collection, the ribbons and the Eid tray; texts by product key in `messages/*.json`; contact links in `src/data/contact.ts`.
 
 ---
 
@@ -98,10 +104,9 @@ public/
 
 | Zone | Risk | Safe approach |
 |---|---|---|
-| `lib/calligraphyScene.ts` | Hand-written WebGL: shader patches on three.js materials, one texel of state per stroke. | Read ADR 0002 first. Check desktop, phone, reduced motion and the no-WebGL fallback after any change. |
+| `lib/journey/`, `lib/hero/`, `lib/tray/`, `lib/dome/`, `public/honey.js` | Hand-written WebGL2, each in its own worker; they only exchange messages with the page. | Read ADR 0003 first (0004 for the dome, 0005 for the travelling wheel). No `z-index` on a home section itself. Check desktop, phone, reduced motion and the no-WebGL fallback after any change. |
 | `page.tsx` `'use client'` root | Disables RSC for the entire home page. | Accept it; do not try to split into server/client without a deliberate plan. |
-| Three.js | Used only by the hero, and only through a dynamic `import()`. | Never import it statically: it would add ~130 kB to the first load. |
-| R3F / drei / GSAP | Installed, fully unused. | Do not add new uses without a feature spec; do not remove without confirming nothing imports them. |
+| three / R3F / drei / GSAP | Installed, fully unused. | Do not add new uses without a feature spec; do not remove without confirming nothing imports them. |
 | Placeholder contact data | Phone, email, Facebook URL are placeholders. | Never display them as real; update when real data is provided. |
 
 ---

@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useEffect, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { useEffect, useRef } from 'react';
+import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { useT } from '@/i18n';
 
 type StatKey = 'years' | 'clients' | 'boxes' | 'handmade';
@@ -13,114 +13,70 @@ const STATS: { value: number; suffix: string; key: StatKey }[] = [
   { value: 100,  suffix: '%', key: 'handmade' },
 ];
 
-function Counter({ to, suffix, inView }: { to: number; suffix: string; inView: boolean }) {
-  const [count, setCount] = useState(0);
+/**
+ * A number that counts up. The page always holds its final value; the count is written over it
+ * for as long as it runs. A browser's page translation replaces the text that React rendered,
+ * so counting with state left the visitor looking at "0+" — hence the direct writing, and no
+ * translation here.
+ */
+function Counter({ to, suffix, play }: { to: number; suffix: string; play: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const still = useReducedMotion();
+  const final = `${to}${suffix}`;
 
   useEffect(() => {
-    if (!inView) return;
-    let raf = 0;
-    let startTs = 0;
-    const duration = 1800;
-
-    // Time-based with requestAnimationFrame — reliable on mobile even under load
-    // or when frames drop (it derives the value from elapsed time, never stalls).
-    const tick = (ts: number) => {
-      if (!startTs) startTs = ts;
-      const progress = Math.min((ts - startTs) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
-      setCount(Math.round(to * eased));
-      if (progress < 1) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        setCount(to);
-      }
+    const element = ref.current;
+    if (!element || !play || still) return;
+    const count = animate(0, to, {
+      duration: 1.8,
+      ease: [0.33, 1, 0.68, 1],
+      onUpdate: (value) => { element.textContent = `${Math.round(value)}${suffix}`; },
+    });
+    return () => {
+      count.stop();
+      element.textContent = final;
     };
+  }, [play, still, to, suffix, final]);
 
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, to]);
-
-  return <span>{count}{suffix}</span>;
+  return <span ref={ref} translate="no">{final}</span>;
 }
 
-const card = {
-  hidden: { opacity: 0, y: 50 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.12, duration: 0.9, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
-  }),
-};
-
+/** Four figures in a medallion, next to the brand's story (Story.tsx). The travelling wheel settles around it. */
 export default function Numbers() {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: '-10%' });
+  const inView = useInView(ref, { once: true, amount: 0.55 });
 
   return (
-    <section ref={ref} className="py-24 md:py-36 px-6 bg-[#2E2118] overflow-hidden relative">
-      {/* Background ornament */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.04]"
-        style={{
-          backgroundImage: `radial-gradient(circle, #FDC921 1px, transparent 1px)`,
-          backgroundSize: '50px 50px',
-        }}
-      />
-      <div className="absolute top-0 left-0 right-0 h-px bg-[#FDC921]/20" />
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-[#FDC921]/20" />
+    <motion.div
+      ref={ref}
+      data-stop="numbers"
+      className="medallion medallion-night mx-auto"
+      initial={{ opacity: 0, scale: 0.92 }}
+      animate={inView ? { opacity: 1, scale: 1 } : {}}
+      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <span className="font-sans text-[10px] tracking-[0.36em] text-[#F2DD9C] uppercase text-center">
+        {t('numbers.label')}
+      </span>
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        {/* Section label */}
-        <motion.div
-          className="flex items-center gap-4 mb-16 justify-center"
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-        >
-          <div className="w-8 h-px bg-[#FDC921]/40" />
-          <span className="font-sans text-[10px] tracking-[0.5em] text-[#FDC921]/60 uppercase">
-            {t('numbers.label')}
-          </span>
-          <div className="w-8 h-px bg-[#FDC921]/40" />
-        </motion.div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
-          {STATS.map((stat, i) => (
-            <motion.div
-              key={stat.key}
-              custom={i}
-              variants={card}
-              initial="hidden"
-              animate={inView ? 'show' : 'hidden'}
-              className="relative flex flex-col items-center justify-center py-14 px-6 text-center group"
-            >
-              {/* Border lines — luxury card style */}
-              <div className="absolute inset-0 border border-[#FDC921]/10 group-hover:border-[#FDC921]/40 transition-colors duration-500" />
-              <div className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#FDC921]/40" />
-              <div className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#FDC921]/40" />
-              <div className="absolute bottom-3 left-3 w-4 h-4 border-b border-l border-[#FDC921]/40" />
-              <div className="absolute bottom-3 right-3 w-4 h-4 border-b border-r border-[#FDC921]/40" />
-
-              {/* Number */}
-              <div
-                className="font-serif font-light text-[#FDC921] leading-none mb-4"
-                style={{ fontSize: 'clamp(3rem, 7vw, 5.5rem)' }}
-              >
-                <Counter to={stat.value} suffix={stat.suffix} inView={inView} />
-              </div>
-
-              {/* Divider */}
-              <div className="w-8 h-px bg-[#FDC921]/40 mb-4" />
-
-              {/* Label */}
-              <p className="font-sans text-xs tracking-[0.25em] text-white/40 uppercase leading-relaxed">
-                {t(`stat.${stat.key}`)}
-              </p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
+      {/* Two by two, parted by a fine cross */}
+      <dl className="relative mt-[4%] grid w-[86%] grid-cols-2">
+        <div className="absolute inset-y-3 left-1/2 w-px bg-[#D9BA66]/45" />
+        <div className="absolute inset-x-2 top-1/2 h-px bg-[#D9BA66]/45" />
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#17443A] px-1.5 text-[#FDC921] text-sm leading-none" aria-hidden="true">✦</span>
+        {/* On narrow screens a label may take two lines: the figures still line up */}
+        {STATS.map(({ key, value, suffix }) => (
+          <div key={key} className="flex flex-col-reverse items-center justify-end gap-1.5 px-2 pt-3 pb-4 text-center">
+            <dt className="font-sans text-[9.5px] sm:text-[10.5px] tracking-[0.12em] text-[#F3E8CF]/85 uppercase leading-snug">
+              {t(`stat.${key}`)}
+            </dt>
+            <dd className="font-serif font-light lining-nums text-[#FDC921] leading-none" style={{ fontSize: 'clamp(2.5rem, 4.1vw, 4.2rem)' }}>
+              <Counter to={value} suffix={suffix} play={inView} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </motion.div>
   );
 }

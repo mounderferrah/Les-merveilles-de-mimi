@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import Image, { type StaticImageData } from 'next/image';
+import Wordmark from '@/components/Wordmark';
 import { useT } from '@/i18n';
 import almond from '@/assets/intro/almond.webp';
 import almondNear from '@/assets/intro/almond-near.webp';
@@ -17,16 +18,49 @@ import walnut from '@/assets/intro/walnut.webp';
 import walnutNear from '@/assets/intro/walnut-near.webp';
 
 // The intro is what visitors look at while the JS downloads, so nothing in it may
-// depend on JS to appear or move: it is server-rendered and animated by the
-// `.intro-*` rules in globals.css. Don't use Framer Motion or Math.random here —
-// both would hold the whole scene back until hydration (~9 s on a slow phone).
+// depend on React to appear or move: it is server-rendered, animated by the `.intro-*`
+// rules in globals.css, and its honey (public/honey.js) runs in a worker started by the
+// inline script below. Don't use Framer Motion or Math.random here — both would hold the
+// whole scene back until hydration (~9 s on a slow phone).
 
-// Keep in sync with the `intro-leave` duration in globals.css.
-const EXIT_MS = 1100;
+// Keep in sync with `intro-window`/`intro-leave` in globals.css and CURTAIN in honey.js.
+const EXIT_MS = 1300;
 
 // "Entrer" is tappable long before React hydrates. This starts the exit straight
 // away; the mount effect below then finishes the job once React is running.
 const EARLY_ENTER_SCRIPT = `document.getElementById('intro').addEventListener('click',function(e){if(e.target.closest('#intro-enter'))this.dataset.leaving=''})`;
+
+// Hands the canvas and the shapes of the title to the honey worker. `data-honey` on #intro
+// says that it is pouring; without it the plain title fades in and the exit is a fade.
+// Once honey covers every letter it becomes `data-honey="bare"`: the plain title appears
+// under it, and the worker, told that it is there, lets the honey drain off.
+const HONEY_SCRIPT = `(function(){
+var root=document.getElementById('intro'),canvas=document.getElementById('intro-honey'),flags=root.dataset,began=performance.now();
+if(!canvas.transferControlToOffscreen||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+function view(){return{w:root.clientWidth,h:root.clientHeight,dpr:Math.min(devicePixelRatio,innerWidth<700?1.75:2)}}
+function words(){return Array.from(root.querySelectorAll('.wordmark svg'),function(svg,i){var at=svg.getBoundingClientRect(),box=svg.viewBox.baseVal;
+return{paths:Array.from(document.querySelectorAll('#wordmark-'+i+' path'),function(p){return p.getAttribute('d')}),x:at.x,y:at.y,s:at.width/box.width,vx:box.x,vy:box.y,w:box.width,h:box.height}})}
+var worker=new Worker('/honey.js'),surface=canvas.transferControlToOffscreen();
+worker.onmessage=function(e){
+if(e.data==='covered'){flags.honey='bare';requestAnimationFrame(function(){requestAnimationFrame(function(){worker.postMessage({bare:true})})})}
+else if(e.data==='ready'&&!('leaving'in flags)&&performance.now()-began<3300)flags.honey='';
+else worker.terminate()};
+worker.postMessage({canvas:surface,view:view(),words:words()},[surface]);
+addEventListener('resize',function(){if(root.isConnected)worker.postMessage({view:view(),words:words()})});
+new MutationObserver(function(){worker.postMessage({leave:true})}).observe(root,{attributes:true,attributeFilter:['data-leaving']});
+})()`;
+
+/** An inline script that runs as the HTML is parsed and is inert text on the client
+    (Next's guide "Preventing flash before hydration"). */
+function EarlyScript({ code }: { code: string }) {
+  return (
+    <script
+      type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: code }}
+    />
+  );
+}
 
 interface Piece {
   art: StaticImageData;
@@ -127,79 +161,63 @@ export default function Preloader({
 
   return (
     // data-lenis-prevent stops the wheel from scrolling the page behind the intro.
-    // suppressHydrationWarning: the inline script may have set data-leaving already.
+    // suppressHydrationWarning: the inline scripts may have set data-leaving or data-honey.
     <div
       ref={rootRef}
       id="intro"
-      className="intro fixed inset-0 z-[9999] overflow-hidden flex items-center justify-center"
+      className="intro fixed inset-0 z-[9999] overflow-hidden"
       data-lenis-prevent
       suppressHydrationWarning
     >
-      {/* Runs as the HTML is parsed. On the client it is inert text (see Next's
-          "preventing flash before hydration" guide), where onClick takes over.
-          Must stay above the button: the parser then can't create the button until
-          this has run, so there is never a visible button that ignores taps. */}
-      <script
-        type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
-        suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: EARLY_ENTER_SCRIPT }}
-      />
+      {/* Must stay above the button: the parser then can't create the button until this has
+          run, so there is never a visible button that ignores taps. */}
+      <EarlyScript code={EARLY_ENTER_SCRIPT} />
 
-      <Rain pieces={FAR} className="opacity-45" />
-      <Rain pieces={MIDDLE} />
-      <div className="intro-sugar" aria-hidden="true" />
-      <div className="intro-glow" aria-hidden="true" />
-      <Rain pieces={NEAR} />
+      {/* The honey curtain slides this window down, and its content back up by as much:
+          the scene stays where it is while the hero appears above it. */}
+      <div className="intro-window absolute inset-0 overflow-hidden isolate">
+        <div className="intro-scene absolute inset-0 flex items-center justify-center">
+          <Rain pieces={FAR} className="opacity-45" />
+          <Rain pieces={MIDDLE} />
+          <div className="intro-sugar" aria-hidden="true" />
 
-      {/* Center Content */}
-      <div className="intro-content relative z-10 px-6 text-center flex flex-col items-center gap-8">
-        <div className="intro-rise flex items-center gap-4" style={riseAfter(0)}>
-          <div className="w-16 h-px bg-[#FDC921]" />
-          <span className="text-[#2E2118] text-xs tracking-[0.4em] font-sans uppercase">
-            {t('preloader.atelier')}
-          </span>
-          <div className="w-16 h-px bg-[#FDC921]" />
-        </div>
+          <div className="intro-content relative z-10 px-6 text-center flex flex-col items-center">
+            <Wordmark className="intro-title" />
 
-        {/* Logo / Brand Name */}
-        <div className="intro-rise" style={riseAfter(0.05)}>
-          <h1 className="brand-latin font-serif text-[clamp(2.8rem,8vw,7rem)] font-light leading-[0.95] tracking-[0.06em] text-[#2E2118]">
-            Les Merveilles
-          </h1>
-          <div className="flex items-center gap-3 mt-2 justify-center">
-            <div className="w-8 h-px bg-[#FDC921]" />
-            <h2 className="brand-latin font-serif text-[clamp(1.8rem,5vw,4.5rem)] font-light tracking-[0.12em] text-[#2E2118] italic">
-              de Mimi
-            </h2>
-            <div className="w-8 h-px bg-[#FDC921]" />
+            <div className="intro-rise flex items-center gap-4 mt-12 md:mt-14 mb-5" style={riseAfter(0.1)}>
+              <div className="w-14 h-px bg-[#B9771F]/60" />
+              <span className="text-[#2E2118] text-[11px] tracking-[0.4em] font-sans uppercase">
+                {t('preloader.atelier')}
+              </span>
+              <div className="w-14 h-px bg-[#B9771F]/60" />
+            </div>
+
+            <p
+              className="intro-rise font-sans text-[11px] md:text-xs tracking-[0.14em] md:tracking-[0.6em] font-medium text-[#2E2118]/80 uppercase"
+              style={riseAfter(0.16)}
+            >
+              {t('preloader.tagline')}
+            </p>
+
+            <div className="intro-rise mt-9" style={riseAfter(0.22)}>
+              <button
+                id="intro-enter"
+                type="button"
+                onClick={handleEnter}
+                className="px-12 py-4 bg-[#FDC921] text-[#2E2118] font-serif text-sm font-semibold tracking-[0.25em] uppercase cursor-pointer shadow-[0_10px_30px_rgba(138,80,18,0.25)] transition duration-200 hover:scale-[1.03] hover:shadow-[0_0_28px_rgba(253,201,33,0.6)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2E2118]"
+              >
+                {t('preloader.enter')}
+              </button>
+            </div>
           </div>
-        </div>
 
-        <p
-          className="intro-rise font-sans text-[11px] md:text-xs tracking-[0.14em] md:tracking-[0.72em] font-medium text-[#2E2118]/75 uppercase"
-          style={riseAfter(0.12)}
-        >
-          {t('preloader.tagline')}
-        </p>
-
-        {/* Ornamental divider */}
-        <div className="intro-rise flex items-center gap-3" style={riseAfter(0.18)}>
-          <div className="w-20 h-px bg-[#FDC921]/60" />
-          <span className="text-[#FDC921] text-lg">✦</span>
-          <div className="w-20 h-px bg-[#FDC921]/60" />
-        </div>
-
-        <div className="intro-rise mt-2" style={riseAfter(0.22)}>
-          <button
-            id="intro-enter"
-            type="button"
-            onClick={handleEnter}
-            className="px-12 py-4 bg-[#FDC921] text-[#2E2118] font-serif text-sm font-medium tracking-[0.25em] uppercase cursor-pointer transition duration-200 hover:scale-[1.03] hover:shadow-[0_0_25px_rgba(253,201,33,0.45)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2E2118]"
-          >
-            {t('preloader.enter')}
-          </button>
+          <Rain pieces={NEAR} />
         </div>
       </div>
+
+      <canvas id="intro-honey" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
+      {/* Last, so that the title is laid out when it measures it */}
+      <EarlyScript code={HONEY_SCRIPT} />
     </div>
   );
 }

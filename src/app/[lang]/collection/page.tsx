@@ -1,258 +1,96 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import { useCallback, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { useT, useLocale } from '@/i18n';
-import {
-  PRODUCTS,
-  EXTS,
-  type Product,
-  type ProductCategory,
-  type FilterCategory,
-} from '@/data/products';
+import CollectionDome from '@/components/CollectionDome';
+import { CreationLightbox } from '@/components/CreationLightbox';
+import SweetCard, { WhatsAppIcon } from '@/components/SweetCard';
+import { INSTAGRAM, WHATSAPP } from '@/data/contact';
+import { PRODUCTS, type FilterCategory } from '@/data/products';
+import { useT } from '@/i18n';
 
-const WA_NUMBER = '213559315935';
-
-const FILTER_KEYS: FilterCategory[] = ['all', 'traditional', 'pistachio', 'giftbox'];
-
-// ── ProductImage — tries jpg then falls back through webp / png / jpeg ────────
-
-function ProductImage({ image, name }: { image: string; name: string }) {
-  const [extIdx, setExtIdx] = useState(0);
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#EDE0CC] to-[#D9C8AD]">
-        <span className="font-serif text-[#B8895A]/20 text-6xl leading-none select-none">✦</span>
-      </div>
-    );
-  }
-
-  return (
-    <Image
-      key={`${image}-${extIdx}`}
-      src={`/${image}.${EXTS[extIdx]}`}
-      alt={name}
-      fill
-      className="object-cover transition-transform duration-700 group-hover:scale-105"
-      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-      onError={() => {
-        if (extIdx < EXTS.length - 1) {
-          setExtIdx((i) => i + 1);
-        } else {
-          setFailed(true);
-        }
-      }}
-    />
-  );
-}
-
-// ── ProductCard ───────────────────────────────────────────────────────────────
-
-function ProductCard({ product, index }: { product: Product; index: number }) {
-  const t = useT();
-  const waText = encodeURIComponent(`${t('product.order_prefix')} ${product.name}`);
-
-  return (
-    <motion.article
-      className="group flex flex-col bg-[#FFFDF7] rounded-[24px] overflow-hidden"
-      style={{ border: '1px solid rgba(221,161,94,.15)' }}
-      initial={{ opacity: 0, y: 48 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 16 }}
-      transition={{
-        duration: 0.7,
-        delay: (index % 8) * 0.07,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      whileHover={{
-        y: -8,
-        boxShadow: '0 32px 80px rgba(180,120,55,0.14), 0 0 0 1.5px rgba(221,161,94,0.38)',
-        transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
-      }}
-    >
-      {/* Image */}
-      <div className="relative aspect-[3/4] flex-shrink-0 overflow-hidden rounded-t-[24px]">
-        <ProductImage image={product.image} name={product.name} />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1A110B]/15 via-transparent to-transparent pointer-events-none" />
-      </div>
-
-      {/* Content */}
-      <div className="flex flex-col flex-1 px-6 pt-5 pb-6">
-        <div className="mb-3">
-          <h3 className="font-serif text-[1.05rem] font-light text-[#2E2118] leading-snug group-hover:text-[#7A4F2E] transition-colors duration-500">
-            {product.name}
-          </h3>
-          <div className="mt-2 h-px bg-gradient-to-r from-[#FDC921] to-[#FDD85D] w-0 group-hover:w-full transition-all duration-700" />
-        </div>
-
-        <p className="font-sans text-[11px] leading-[1.9] text-[#2E2118]/42 flex-1 mb-4">
-          {t(`product.${product.key}.desc`)}
-        </p>
-
-        <p className="font-serif italic text-[#C4956A] text-[13px] tracking-wide mb-4">
-          {product.price}
-        </p>
-
-        <a
-          href={`https://wa.me/${WA_NUMBER}?text=${waText}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 w-full bg-[#FDC921] hover:bg-[#FDD85D] active:bg-[#E8B312] text-[#2E2118] font-sans text-[8px] tracking-[0.4em] uppercase py-[13px] transition-colors duration-300"
-        >
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-          </svg>
-          {t('product.order_cta')}
-        </a>
-      </div>
-    </motion.article>
-  );
-}
-
-// ── Page ──────────────────────────────────────────────────────────────────────
+/** Outline of the title's cartouche. */
+const PLAQUE = 'M70 6H450C454 32 470 44 494 47C488 74 494 96 516 118C494 140 488 162 494 189C470 192 454 204 450 230H70C66 204 50 192 26 189C32 162 26 140 4 118C26 96 32 74 26 47C50 44 66 32 70 6Z';
+const FILTERS: FilterCategory[] = ['all', 'traditional', 'pistachio', 'giftbox'];
 
 export default function CollectionPage() {
   const t = useT();
-  const locale = useLocale();
   const [active, setActive] = useState<FilterCategory>('all');
+  const [looking, setLooking] = useState<{ index: number; from: DOMRect | null } | null>(null);
+  const [live, setLive] = useState(false);
+  const sweetsRef = useRef<HTMLElement>(null);
+  const shown = active === 'all' ? PRODUCTS : PRODUCTS.filter((p) => p.category === active);
 
-  const filtered =
-    active === 'all'
-      ? PRODUCTS
-      : PRODUCTS.filter((p) => p.category === (active as ProductCategory));
+  const choose = (key: FilterCategory, button: HTMLButtonElement) => {
+    setActive(key);
+    button.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // Further down the page, go back to where the chosen sweets begin
+    const sweets = sweetsRef.current;
+    if (sweets && sweets.getBoundingClientRect().top < 0) sweets.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+  const close = useCallback(() => setLooking(null), []);
+  const turn = useCallback((index: number) => setLooking({ index, from: null }), []);
 
   return (
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-[#FFFDF7]">
+      {/* The dome is drawn once, behind everything; what lies over it says where it may flow:
+          [data-opening], [data-sweet] and [data-end] */}
+      <main className="collection relative" data-live={live || undefined}>
+        <CollectionDome sweets={active} paused={looking !== null} onChange={setLive} />
 
-        {/* ── Page hero ── */}
-        <section className="relative pt-44 pb-20 px-6 text-center overflow-hidden">
-          <div
-            className="absolute inset-0 flex items-center justify-center font-serif text-[#2E2118]/[0.022] select-none pointer-events-none leading-none"
-            style={{ fontSize: 'clamp(8rem, 22vw, 24rem)' }}
-            aria-hidden="true"
-          >
-            Mimi
-          </div>
-
-          <motion.div
-            className="relative z-10"
-            initial={{ opacity: 0, y: 32 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="flex items-center justify-center gap-5 mb-9">
-              <div className="w-8 h-px bg-[#FDC921]" />
-              <span className="font-sans text-[9px] tracking-[0.55em] text-[#2E2118]/35 uppercase">
-                {t('collection.badge')}
-              </span>
-              <div className="w-8 h-px bg-[#FDC921]" />
+        <section data-opening className="collection-opening">
+          <div className="plaque">
+            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 520 236" preserveAspectRatio="none" aria-hidden="true">
+              <path d={PLAQUE} fill="#0C2A38" stroke="#2A1A0C" strokeWidth="6.5" />
+              <path d={PLAQUE} fill="none" stroke="#D9BA66" strokeWidth="3.2" />
+              <path d="M82 18H438C444 38 458 50 480 55C476 78 482 98 500 118C482 138 476 158 480 181C458 186 444 198 438 218H82C76 198 62 186 40 181C44 158 38 138 20 118C38 98 44 78 40 55C62 50 76 38 82 18Z" fill="none" stroke="#D9BA66" strokeOpacity=".55" strokeWidth="1.2" />
+            </svg>
+            <div className="relative text-center text-[#F6E3AE]">
+              <p className="font-sans text-[10px] uppercase tracking-[0.34em] text-[#F6E3AE]/85 md:text-[11px]">{t('collection.badge')}</p>
+              <h1 className="my-1.5 font-serif text-[clamp(3.1rem,7vw,5.6rem)] font-light leading-[1.02] md:my-2">{t('collection.title')}</h1>
+              <p className="mx-auto max-w-[17rem] font-sans text-[11px] leading-relaxed tracking-[0.06em] text-balance text-[#F6E3AE]/85 md:text-[12px] lg:max-w-none">{t('collection.subtitle')}</p>
             </div>
-
-            <h1
-              className="font-serif font-light text-[#2E2118] leading-[0.88] tracking-[0.02em]"
-              style={{ fontSize: 'clamp(5rem, 15vw, 13rem)' }}
-            >
-              {t('collection.title')}
-            </h1>
-
-            <p className="mt-7 font-sans text-[10px] tracking-[0.22em] text-[#2E2118]/32 uppercase leading-loose">
-              {t('collection.subtitle')}
-            </p>
-          </motion.div>
+          </div>
+          <span className="more-below collection-more" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 5l4.5 4.5L11.5 5" /></svg></span>
         </section>
 
-        {/* ── Filter bar ── */}
-        <div className="sticky top-[68px] z-30 bg-[#FFFDF7]/96 backdrop-blur-sm border-b border-[#2E2118]/6">
-          <div className="max-w-7xl mx-auto px-6 py-4">
-            <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2">
-              {FILTER_KEYS.map((key) => (
-                <button
-                  key={key}
-                  onClick={() => setActive(key)}
-                  className="relative font-sans text-[10px] tracking-[0.35em] uppercase pb-2.5 transition-colors duration-300"
-                  style={{
-                    color: active === key ? '#2E2118' : 'rgba(46,33,24,0.30)',
-                  }}
-                >
+        {/* The bar goes along with the sweets, and stays behind with them */}
+        <div>
+          <div className="collection-filters" role="group" aria-label={t('filter.label')}>
+            <div className="filters">
+              {FILTERS.map((key) => (
+                <button key={key} type="button" aria-pressed={active === key} onClick={(e) => choose(key, e.currentTarget)}>
                   {t(`filter.${key}`)}
-                  {active === key && (
-                    <motion.span
-                      layoutId="filter-line"
-                      className="absolute bottom-0 left-0 right-0 h-px bg-[#FDC921]"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    />
-                  )}
                 </button>
               ))}
             </div>
           </div>
+
+          <section ref={sweetsRef} key={active} className="sweets" aria-label={t(`filter.${active}`)}>
+            {shown.map((product, i) => (
+              <SweetCard key={product.key} product={product} index={i} onLook={(from) => setLooking({ index: i, from })} />
+            ))}
+          </section>
         </div>
 
-        {/* ── Product grid ── */}
-        <section className="px-6 md:px-10 py-16 max-w-[1540px] mx-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={active}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-            >
-              {filtered.map((product, i) => (
-                <ProductCard key={product.key} product={product} index={i} />
-              ))}
-            </motion.div>
-          </AnimatePresence>
-        </section>
-
-        {/* ── Contact CTA ── */}
-        <motion.section
-          className="py-28 px-6 text-center"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="inline-flex flex-col items-center gap-7 py-16 px-14 border border-[#2E2118]/8 max-w-md mx-auto w-full">
-            <span className="text-[#FDC921] text-2xl">✦</span>
-            <h2 className="font-serif text-2xl md:text-3xl font-light text-[#2E2118] leading-tight">
-              {t('collection.cta.title')}
-            </h2>
-            <p className="font-sans text-[11px] text-[#2E2118]/38 text-center leading-loose max-w-xs tracking-[0.06em]">
-              {t('collection.cta.body')}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 w-full">
-              <a
-                href={`https://wa.me/${WA_NUMBER}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 flex items-center justify-center gap-2 bg-[#FDC921] hover:bg-[#FDD85D] px-8 py-4 font-sans text-[9px] tracking-[0.4em] text-[#2E2118] uppercase transition-colors duration-300"
-              >
-                {t('collection.cta.wa')}
-              </a>
-              <a
-                href="https://www.instagram.com/les_merveilles_de_mimi_"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 flex items-center justify-center gap-2 border border-[#2E2118]/15 px-8 py-4 font-sans text-[9px] tracking-[0.4em] text-[#2E2118] uppercase hover:border-[#2E2118]/35 transition-all duration-300"
-              >
-                {t('collection.cta.ig')}
-              </a>
-            </div>
+        <section className="collection-end">
+          <div data-end className="collection-words">
+            <h2 className="font-serif text-[1.55rem] leading-tight text-[#2E2118] md:text-[1.75rem]">{t('collection.cta.title')}</h2>
+            <p className="mt-3 mb-5 font-sans text-[13px] leading-relaxed text-[#2E2118]/75">{t('collection.cta.body')}</p>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="gold-button w-full"><WhatsAppIcon />{t('collection.cta.wa')}</a>
+            <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="line-button mt-2.5 w-full">{t('collection.cta.ig')}</a>
           </div>
-        </motion.section>
+        </section>
       </main>
 
       <Footer />
+
+      {looking && shown[looking.index] && (
+        <CreationLightbox products={shown} index={looking.index} from={looking.from} onTurn={turn} onClose={close} />
+      )}
     </>
   );
 }

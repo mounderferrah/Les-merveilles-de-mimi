@@ -37,10 +37,8 @@
   "signature.text": "Crafted with elegance,",
   "signature.accent": "inspired by tradition.",
 
-  "testimonials.label": "Reviews",
   "testimonials.heading.main": "They",
   "testimonials.heading.italic": "trust us",
-  "testimonials.bg": "Reviews",
   "testimonials.dot": "Review",
 
   "instagram.label": "Instagram",
@@ -48,6 +46,8 @@
   "instagram.title.italic": "Latest",
   "instagram.title.after": "Creations",
   "instagram.cta": "Follow us on Instagram",
+  "instagram.watch": "Watch the video",
+  "instagram.see": "See the photo",
 
   "footer.tagline": "Each creation is crafted with passion, tradition and refinement for over 16 years.",
   "footer.nav.label": "Navigation",
@@ -74,6 +74,15 @@
   "collection.cta.body": "Contact us on WhatsApp or Instagram for any custom order.",
   "collection.cta.wa": "WhatsApp",
   "collection.cta.ig": "Instagram",
+  "filter.label": "Choose a category",
+  "window.open": "Take a closer look",
+  "window.close": "Close",
+  "window.prev": "Previous",
+  "window.next": "Next",
+  "window.zoom_in": "Zoom in",
+  "window.zoom_out": "Zoom out",
+  "window.zoom_reset": "Normal size",
+  "window.hint": "Scroll, pinch or double-click to look closer.",
 
   "ribbon.label": "Our Creations",
   "ribbon.title.before": "The Art of",

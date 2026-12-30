@@ -37,10 +37,8 @@
   "signature.text": "Façonné avec élégance,",
   "signature.accent": "inspiré par la tradition.",
 
-  "testimonials.label": "Témoignages",
   "testimonials.heading.main": "Ils nous font",
   "testimonials.heading.italic": "confiance",
-  "testimonials.bg": "Avis",
   "testimonials.dot": "Témoignage",
 
   "instagram.label": "Instagram",
@@ -48,6 +46,8 @@
   "instagram.title.italic": "Dernières",
   "instagram.title.after": "Créations",
   "instagram.cta": "Nous Suivre sur Instagram",
+  "instagram.watch": "Voir la vidéo",
+  "instagram.see": "Voir la photo",
 
   "footer.tagline": "Chaque création est réalisée avec passion, tradition et raffinement depuis plus de 16 ans.",
   "footer.nav.label": "Navigation",
@@ -74,6 +74,15 @@
   "collection.cta.body": "Contactez-nous sur WhatsApp ou Instagram pour toute commande personnalisée.",
   "collection.cta.wa": "WhatsApp",
   "collection.cta.ig": "Instagram",
+  "filter.label": "Choisir une catégorie",
+  "window.open": "Voir de près",
+  "window.close": "Fermer",
+  "window.prev": "Précédent",
+  "window.next": "Suivant",
+  "window.zoom_in": "Agrandir",
+  "window.zoom_out": "Réduire",
+  "window.zoom_reset": "Taille normale",
+  "window.hint": "Molette, pincement ou double-clic pour voir de plus près.",
 
   "ribbon.label": "Nos Créations",
   "ribbon.title.before": "L'Art de",

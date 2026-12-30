@@ -59,3 +59,39 @@ Append-only. Add findings here instead of fixing-by-the-way. Each entry: date, a
 
 ### 2026-12-30 — LOW — `npm run lint` fails
 - 3 errors: `LanguageSwitcher.tsx:34`, `Navbar.tsx:45`, `Signature.tsx:60` (React Compiler rules). The build does not run lint, so it stays green.
+
+### 2026-12-30 — MEDIUM — Signature.tsx animates off screen
+- 75 endless animations (gold dust) run from page load, also when the section is not visible. On a 4×-slowed phone they cost 11–15 ms of style work in every frame, on the whole page.
+- **Fix:** start them with `useInView`, and stop them when the section leaves the screen.
+
+### 2026-12-30 — RESOLVED — Signature.tsx animates off screen
+- The dust is gone. The Eid table that replaces it (ADR 0003) draws only while it is on screen.
+
+### 2026-12-30 — UPDATE — `npm run lint`, dead dependencies
+- Lint: the `Signature.tsx` error is gone; `LanguageSwitcher.tsx:34` and `Navbar.tsx:45` remain.
+- `three` and `@types/three` are unused again since the 3D calligraphy hero was replaced (ADR 0003). They can be removed together with R3F, drei and GSAP.
+
+### 2026-12-30 — LOW — Product names are written twice for the tray
+- `src/lib/tray/models.ts` keys its 11 gâteaux by the product keys of `src/data/products.ts`. A renamed key would leave a gâteau without a label; nothing checks this.
+
+### 2026-12-30 — RESOLVED — Endless animations of Instagram.tsx and the hero's scroll hint
+- 16 floating cards and play buttons ran in every frame of the whole page, also off screen and in the hidden desktop/phone copy. They now move only while on screen; the scroll hint is plain CSS.
+- **Rule of thumb:** an endless Framer Motion animation costs style work in every frame. Gate it with `useInView`, or use CSS or `element.animate()`, which run beside the page.
+
+### 2026-12-30 — UPDATE — Contact data
+- `CreationLightbox.tsx` had the fake number `213000000000`; it was unused at the time. The collection page, its cards and its window now read `src/data/contact.ts`.
+- Still open: `Footer.tsx` and other home sections write their own copies of the same links.
+
+### 2026-12-30 — LOW — Tablet menu, 768–1000 px
+- The menu items touch each other, the name breaks into two lines and the button runs off the screen (`Navbar.tsx`, `md:` switches to the full menu too early). The filter bar of the collection therefore starts lower at these widths (`globals.css`, `.collection-filters`): lower it again when the menu is repaired.
+
+### 2026-12-31 — UPDATE — Home page: sections merged, wheel travels (ADR 0005)
+- `Testimonials.tsx` and `Instagram.tsx` are gone, merged into `Moments.tsx`. The home page now takes its contact links from `src/data/contact.ts`; only `Footer.tsx` (collection page) still writes its own copies.
+- Lint: `LanguageSwitcher.tsx:34` and `Navbar.tsx:38` (`set-state-in-effect`) remain; both are older than this change.
+
+### 2026-12-31 — LOW — The ribbon garden is the heaviest part of the home page for the processor
+- Its 43 separately animated layers (the track and 42 rosettes) cost style work in every frame. On a phone slowed 4 times the page's own script ran at 8–50 frames per second (measured 2026-12-31), with or without the travelling wheel; what is shown while scrolling stays at 60, because the browser moves those layers by itself.
+- **Fix if it ever matters:** animate only the rosettes that are in view.
+
+### 2026-12-31 — LOW — Videos of the latest creations are links
+- The arches show a photo and open Instagram. Playing the videos in place needs the video files.

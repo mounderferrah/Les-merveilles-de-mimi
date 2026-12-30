@@ -37,10 +37,8 @@
   "signature.text": "مصنوع بأناقة،",
   "signature.accent": "مستوحى من التراث.",
 
-  "testimonials.label": "آراء عملائنا",
   "testimonials.heading.main": "يثقون",
   "testimonials.heading.italic": "بنا",
-  "testimonials.bg": "آراء",
   "testimonials.dot": "رأي",
 
   "instagram.label": "إنستغرام",
@@ -48,6 +46,8 @@
   "instagram.title.italic": "أحدث",
   "instagram.title.after": "إبداعاتنا",
   "instagram.cta": "تابعونا على إنستغرام",
+  "instagram.watch": "شاهد الفيديو",
+  "instagram.see": "شاهد الصورة",
 
   "footer.tagline": "كل إبداع مصنوع بشغف وتقليد وإتقان منذ أكثر من 16 عامًا.",
   "footer.nav.label": "التنقل",
@@ -74,6 +74,15 @@
   "collection.cta.body": "تواصل معنا عبر واتساب أو إنستغرام لأي طلب مخصص.",
   "collection.cta.wa": "واتساب",
   "collection.cta.ig": "إنستغرام",
+  "filter.label": "اختر فئة",
+  "window.open": "انظر عن قرب",
+  "window.close": "إغلاق",
+  "window.prev": "السابق",
+  "window.next": "التالي",
+  "window.zoom_in": "تكبير",
+  "window.zoom_out": "تصغير",
+  "window.zoom_reset": "الحجم العادي",
+  "window.hint": "استخدم عجلة الفأرة أو القرص بإصبعين أو النقر المزدوج للتكبير.",
 
   "ribbon.label": "إبداعاتنا",
   "ribbon.title.before": "فن",

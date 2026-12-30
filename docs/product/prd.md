@@ -31,10 +31,10 @@ Les Merveilles de Mimi is a 13-year-old Algerian artisan pastry atelier with no 
 
 | Job to be done | Where handled in product |
 |---|---|
-| "Show me what you make" | RibbonGallery (3 strips, 6 photos) + Collection page (8 creations, category filter) |
-| "Convince me this is premium" | Hero video, brand story, testimonials, animated counters |
-| "Let me reach you easily" | WhatsApp CTA in lightbox, footer, collection page |
-| "Learn about the brand" | Story section ("13 Ans de Douce Tradition"), Signature quote |
+| "Show me what you make" | RibbonGallery (3 strips, 6 photos) + Collection page (21 sweets, category filter, zoomable photos) |
+| "Convince me this is premium" | Honey intro, illuminated hero, Eid table, brand story, testimonials, animated counters |
+| "Let me reach you easily" | WhatsApp CTA on every sweet and in its window, end of the collection, footer |
+| "Learn about the brand" | Story section ("16 Ans de Douce Tradition"), Signature quote |
 
 ---
 
@@ -42,15 +42,15 @@ Les Merveilles de Mimi is a 13-year-old Algerian artisan pastry atelier with no 
 
 Ranked by centrality to the brand goal:
 
-1. **Full-screen video hero** — sets premium tone on arrival. Forward-reverse loop. [observed: `Hero.tsx`]
-2. **Preloader entrance animation** — reinforces luxury feel; gates content reveal. [observed: `Preloader.tsx`, `page.tsx`]
-3. **Infinite-scroll ribbon gallery** — 3 rows of product photos; lightbox on click with WhatsApp/IG CTAs. [observed: `RibbonGallery.tsx`, `CreationLightbox.tsx`]
-4. **Collection page** — full product catalog, category filter (Classique / Tradition / Prestige / Assortiment / Ramadan), individual lightbox. [observed: `collection/page.tsx`]
-5. **Brand story section** — "13 Ans de Douce Tradition", two-column copy. [observed: `Story.tsx`]
-6. **Social proof** — animated counters (13+ yrs, 1000+ clients, 3000+ boxes), 5 testimonials. [observed: `Numbers.tsx`, `Testimonials.tsx`]
-7. **Signature quote** — "Façonné avec élégance, inspiré par la tradition." CSS ornament. [observed: `Signature.tsx`]
-8. **Instagram section** — CTA to follow `@les_merveilles_de_mimi_`. [observed: `Instagram.tsx`]
-9. **Footer with contact info** — WhatsApp, Instagram, Facebook (placeholder), email (placeholder). [observed: `Footer.tsx`]
+1. **Full-screen illuminated hero** — sets premium tone on arrival; the title is baked from dough, and the wheel around it travels on through the whole page. [observed: `Hero.tsx`, `HeroIllumination.tsx`, `Journey.tsx`]
+2. **Honey intro** — reinforces luxury feel; gates content reveal. [observed: `Preloader.tsx`, `public/honey.js`, `page.tsx`]
+3. **Endless illuminated gallery** — 3 rows of product photos in one moving drawing; a click opens the collection. [observed: `RibbonGallery.tsx`]
+4. **Collection page** — full product catalog under a living dome whose flowers run between the sweets; category filter (traditional / pistachio / gift boxes); photos that can be zoomed; an order button for each sweet. [observed: `collection/page.tsx`, `CollectionDome.tsx`, `CreationLightbox.tsx`]
+5. **Brand story section** — "16 Ans de Douce Tradition", copy and numbers side by side. [observed: `Story.tsx`]
+6. **Social proof** — animated counters (16+ yrs, 1000+ clients, 3000+ boxes), 5 testimonials. [observed: `Numbers.tsx`, `Moments.tsx`]
+7. **Signature quote** — "Façonné avec élégance, inspiré par la tradition." over a living Eid table with a 3D tray of gâteaux. [observed: `Signature.tsx`, `EidTable.tsx`]
+8. **Latest creations** — five Instagram posts and videos in an arcade, beside the reviews; CTA to follow `@les_merveilles_de_mimi_`. [observed: `Moments.tsx`]
+9. **Contact at the end of each page** — WhatsApp, phone, Instagram, Facebook. [observed: `Finale.tsx`, `Footer.tsx`]
 10. **Smooth scroll** — Lenis-powered smooth scrolling across all sections. [observed: `SmoothScroll.tsx`]
 
 ---

@@ -22,7 +22,6 @@ export default function Navbar() {
   const t = useT();
   const locale = useLocale();
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('');
 
@@ -32,12 +31,6 @@ export default function Navbar() {
     { href: `/${locale}#histoire`,    label: t('nav.history'),    section: 'histoire' },
     { href: `/${locale}#contact`,     label: t('nav.contact'),    section: 'contact'  },
   ];
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   // Track which homepage section is in view
   useEffect(() => {
@@ -81,9 +74,9 @@ export default function Navbar() {
       <motion.nav
         className="fixed top-0 left-0 right-0 z-50 px-8 md:px-16 py-5 flex items-center justify-between transition-all duration-700"
         style={{
-          background:     scrolled ? 'rgba(255,253,247,0.93)' : 'transparent',
-          backdropFilter: scrolled ? 'blur(14px)'             : 'none',
-          borderBottom:   scrolled ? '1px solid rgba(253,201,33,0.15)' : 'none',
+          background:     'rgba(255,253,247,0.95)',
+          backdropFilter: 'blur(14px)',
+          borderBottom:   '1px solid rgba(201,164,80,0.45)',
         }}
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}

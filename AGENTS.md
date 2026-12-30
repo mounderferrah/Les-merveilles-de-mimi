@@ -61,9 +61,10 @@ src/
     collection/
       page.tsx          — gallery page: category filter + CreationCard grid + lightbox
   components/
-    Preloader.tsx       — entrance animation (AnimatePresence gate)
+    Preloader.tsx       — entrance animation (server-rendered + CSS only; must work before JS loads)
     Navbar.tsx          — site nav
-    Hero.tsx            — full-screen video hero (forward-reverse loop, mouse parallax)
+    Hero.tsx            — full-screen hero: wordmark over the 3D calligraphy sheet
+    HeroCalligraphy.tsx — flat ink SVG first, then lib/calligraphyScene.ts (three.js) on top of it
     Story.tsx           — brand story "13 Ans de Douce Tradition"
     Numbers.tsx         — animated counters (13+yr, 1000+clients, 3000+boxes, 100% handmade)
     RibbonGallery.tsx   — 3 infinite-scroll ribbon strips + lightbox
@@ -74,7 +75,6 @@ src/
     CreationLightbox.tsx — shared modal: image carousel, keyboard nav, swipe, WhatsApp/IG CTAs
     SmoothScroll.tsx    — Lenis smooth scroll wrapper
 public/
-  herovid3.mp4          — hero video (~40 MB)
   *.jpg                 — 6 product photos (2 products still missing images)
 ```
 
@@ -98,10 +98,10 @@ public/
 
 | Zone | Risk | Safe approach |
 |---|---|---|
-| `Hero.tsx` video loop | Custom RAF-based forward/reverse — fragile timing around `duration - 0.15s`. | Touch nothing unless the bug is specifically about video playback. |
+| `lib/calligraphyScene.ts` | Hand-written WebGL: shader patches on three.js materials, one texel of state per stroke. | Read ADR 0002 first. Check desktop, phone, reduced motion and the no-WebGL fallback after any change. |
 | `page.tsx` `'use client'` root | Disables RSC for the entire home page. | Accept it; do not try to split into server/client without a deliberate plan. |
-| `public/herovid3.mp4` | ~40 MB — do not re-add or duplicate in git. | Keep in `.gitignore`-exempt public; never commit a second copy. |
-| Three.js / R3F / GSAP | Installed, fully unused. | Do not add new uses without a feature spec; do not remove without confirming nothing imports them. |
+| Three.js | Used only by the hero, and only through a dynamic `import()`. | Never import it statically: it would add ~130 kB to the first load. |
+| R3F / drei / GSAP | Installed, fully unused. | Do not add new uses without a feature spec; do not remove without confirming nothing imports them. |
 | Placeholder contact data | Phone, email, Facebook URL are placeholders. | Never display them as real; update when real data is provided. |
 
 ---

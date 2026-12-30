@@ -1,239 +1,168 @@
 'use client';
 
-import { memo, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import Image, { type StaticImageData } from 'next/image';
 import { useT } from '@/i18n';
+import almond from '@/assets/intro/almond.webp';
+import almondNear from '@/assets/intro/almond-near.webp';
+import cinnamon from '@/assets/intro/cinnamon.webp';
+import date from '@/assets/intro/date.webp';
+import jasmine from '@/assets/intro/jasmine.webp';
+import pistachio from '@/assets/intro/pistachio.webp';
+import rose from '@/assets/intro/rose.webp';
+import rosebud from '@/assets/intro/rosebud.webp';
+import starAnise from '@/assets/intro/star-anise.webp';
+import starAniseNear from '@/assets/intro/star-anise-near.webp';
+import walnut from '@/assets/intro/walnut.webp';
+import walnutNear from '@/assets/intro/walnut-near.webp';
 
-// Independent transparent-PNG ingredients — each rendered as its own element.
-// Files live in /public/elements/. Weighted so the single pistachio, almond and
-// date appear less often — occasional premium accents.
-const INGREDIENT_IMAGES: { src: string; weight: number }[] = [
-  { src: '/elements/nut.webp', weight: 10 },
-  { src: '/elements/rosebud.webp', weight: 10 },
-  { src: '/elements/jasmine.webp', weight: 8 },
-  { src: '/elements/rose-petal.webp', weight: 8 },
-  { src: '/elements/star-anise.webp', weight: 8 },
-  { src: '/elements/cinnamon-stick.webp', weight: 7 },
-  { src: '/elements/pistachio-single.webp', weight: 4 }, // premium accent
-  { src: '/elements/almond-single.webp', weight: 4 }, // premium accent
-  { src: '/elements/date-single.webp', weight: 3 }, // premium accent
+// The intro is what visitors look at while the JS downloads, so nothing in it may
+// depend on JS to appear or move: it is server-rendered and animated by the
+// `.intro-*` rules in globals.css. Don't use Framer Motion or Math.random here —
+// both would hold the whole scene back until hydration (~9 s on a slow phone).
+
+// Keep in sync with the `intro-leave` duration in globals.css.
+const EXIT_MS = 1100;
+
+// "Entrer" is tappable long before React hydrates. This starts the exit straight
+// away; the mount effect below then finishes the job once React is running.
+const EARLY_ENTER_SCRIPT = `document.getElementById('intro').addEventListener('click',function(e){if(e.target.closest('#intro-enter'))this.dataset.leaving=''})`;
+
+interface Piece {
+  art: StaticImageData;
+  x: number;     // horizontal centre, % of the screen
+  size: number;  // px on desktop (scaled down on phones by --intro-scale)
+  start: number; // how far through its fall it is on the first frame, 0–1
+  fall: number;  // seconds to cross the screen
+  spin: number;  // seconds per turn — negative turns the other way
+  tilt: number;  // starting angle, deg
+  desktopOnly?: boolean;
+}
+
+// Three depths: farther pieces are smaller, fainter and slower.
+const FAR: Piece[] = [
+  { art: jasmine,   x: 12, size: 48, start: 0.5,  fall: 34, spin: 38,  tilt: 20 },
+  { art: almond,    x: 22, size: 46, start: 0.1,  fall: 38, spin: -44, tilt: 140, desktopOnly: true },
+  { art: starAnise, x: 34, size: 50, start: 0.72, fall: 32, spin: 40,  tilt: 60 },
+  { art: rose,      x: 45, size: 44, start: 0.28, fall: 36, spin: -36, tilt: 200 },
+  { art: pistachio, x: 58, size: 48, start: 0.88, fall: 33, spin: 42,  tilt: 310 },
+  { art: walnut,    x: 68, size: 50, start: 0.06, fall: 37, spin: -40, tilt: 90, desktopOnly: true },
+  { art: rosebud,   x: 78, size: 50, start: 0.56, fall: 35, spin: 38,  tilt: 250 },
+  { art: jasmine,   x: 91, size: 46, start: 0.24, fall: 34, spin: -42, tilt: 170 },
 ];
 
-const TOTAL_WEIGHT = INGREDIENT_IMAGES.reduce((sum, x) => sum + x.weight, 0);
+const MIDDLE: Piece[] = [
+  { art: rosebud,   x: 4,  size: 92,  start: 0.82, fall: 21, spin: -26, tilt: 330 },
+  { art: walnut,    x: 11, size: 106, start: 0.2,  fall: 19, spin: 30,  tilt: 15 },
+  { art: date,      x: 19, size: 110, start: 0.6,  fall: 20, spin: -32, tilt: 40 },
+  { art: jasmine,   x: 27, size: 82,  start: 0.36, fall: 23, spin: 24,  tilt: 120, desktopOnly: true },
+  { art: starAnise, x: 35, size: 98,  start: 0.08, fall: 20, spin: -28, tilt: 75 },
+  { art: pistachio, x: 44, size: 82,  start: 0.94, fall: 22, spin: 30,  tilt: 200 },
+  { art: rose,      x: 55, size: 84,  start: 0.14, fall: 21, spin: -26, tilt: 10 },
+  { art: cinnamon,  x: 65, size: 124, start: 0.8,  fall: 19, spin: 34,  tilt: 290 },
+  { art: jasmine,   x: 73, size: 84,  start: 0.05, fall: 23, spin: -24, tilt: 230, desktopOnly: true },
+  { art: almond,    x: 81, size: 102, start: 0.34, fall: 20, spin: 30,  tilt: 340 },
+  { art: rosebud,   x: 86, size: 90,  start: 0.68, fall: 22, spin: -28, tilt: 60 },
+  { art: starAnise, x: 95, size: 102, start: 0.46, fall: 19, spin: 26,  tilt: 160 },
+];
 
-function pickImage(): string {
-  let r = Math.random() * TOTAL_WEIGHT;
-  for (const item of INGREDIENT_IMAGES) {
-    r -= item.weight;
-    if (r <= 0) return item.src;
-  }
-  return INGREDIENT_IMAGES[0].src;
-}
+// Out-of-focus close-ups that slip past the edges, clear of the title. Their blur
+// is baked into the image: a live CSS blur is far too costly on phones.
+const NEAR: Piece[] = [
+  { art: almondNear,    x: -3,  size: 270, start: 0.42, fall: 14, spin: 34,  tilt: 20 },
+  { art: starAniseNear, x: 104, size: 250, start: 0.78, fall: 13, spin: -36, tilt: 80 },
+  { art: walnutNear,    x: 88,  size: 240, start: 0.1,  fall: 15, spin: 32,  tilt: 200, desktopOnly: true },
+];
 
-// Per-ingredient size character — large: dates / cinnamon / walnuts,
-// medium: single pistachio / almond / star anise, small: buds & flowers.
-const SIZE_MULTIPLIER: Record<string, number> = {
-  '/elements/date-single.webp': 1.3, // large
-  '/elements/cinnamon-stick.webp': 1.25, // large
-  '/elements/nut.webp': 1.15, // large
-  '/elements/star-anise.webp': 0.95, // medium
-  '/elements/pistachio-single.webp': 0.9, // medium
-  '/elements/almond-single.webp': 0.9, // medium
-  '/elements/jasmine.webp': 0.7, // small
-  '/elements/rosebud.webp': 0.65, // small
-  '/elements/rose-petal.webp': 0.5, // small
-};
-
-type Layer = 'background' | 'middle' | 'foreground';
-
-// Three depth layers — opacity, blur, scale band and float speed per layer.
-// Fewer, larger ingredients for a cinematic depth-of-field feel.
-const LAYER_CONFIG: Record<
-  Layer,
-  { count: number; opacity: number; blur: number; scale: [number, number]; duration: [number, number]; z: number; shadow: boolean }
-> = {
-  background: { count: 12, opacity: 0.15, blur: 2, scale: [0.8, 1.2], duration: [30, 40], z: 1, shadow: false },
-  middle:     { count: 14, opacity: 0.5,  blur: 0, scale: [1.1, 1.6], duration: [25, 35], z: 4, shadow: false },
-  foreground: { count: 14, opacity: 0.9,  blur: 0, scale: [1.8, 2.5], duration: [20, 30], z: 8, shadow: true },
-};
-
-const BASE_SIZE = 155; // px, before per-ingredient scale (~2.2x larger ingredients)
-
-interface Ingredient {
-  id: number;
-  src: string;
-  left: number; // vw %
-  size: number; // px (already scaled)
-  rotation: number; // initial rotation
-  rotateKeyframes: number[];
-  drift: number[]; // x drift keyframes (px)
-  opacity: number;
-  duration: number;
-  delay: number;
-  blur: number;
-  z: number;
-  shadow: boolean;
-}
-
-const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const pick = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)];
-
-function generateIngredients(): Ingredient[] {
-  const out: Ingredient[] = [];
-  let id = 0;
-
-  (Object.keys(LAYER_CONFIG) as Layer[]).forEach((layerName) => {
-    const layer = LAYER_CONFIG[layerName];
-    for (let i = 0; i < layer.count; i++) {
-      const src = pickImage();
-      const rawScale = rand(layer.scale[0], layer.scale[1]) * (SIZE_MULTIPLIER[src] ?? 0.9);
-      const scale = Math.min(4.0, Math.max(0.3, rawScale));
-
-      // Natural, non-straight horizontal drift — varied amplitude per element.
-      const amp = rand(8, 28);
-      const drift = [0, -amp, amp * 0.7, -amp * 0.4, 0];
-
-      // Some spin fully, some barely — keeps motion organic, not mechanical.
-      const span = pick([120, 240, 360]);
-      const rotation = rand(0, 360);
-      const rotateKeyframes = [rotation, rotation + span * 0.25, rotation + span * 0.5, rotation + span];
-
-      const duration = rand(layer.duration[0], layer.duration[1]);
-
-      out.push({
-        id: id++,
-        src,
-        left: rand(-2, 100),
-        size: BASE_SIZE * scale,
-        rotation,
-        rotateKeyframes,
-        drift,
-        opacity: layer.opacity,
-        duration,
-        // Negative delay seeks each element into a random point of its loop, so
-        // the scene is already mid-fall on the first frame — no waiting period.
-        delay: -rand(0, duration),
-        blur: layer.blur,
-        z: layer.z,
-        shadow: layer.shadow,
-      });
-    }
-  });
-
-  return out;
-}
-
-// Each ingredient is its own memoized component — independent PNG, independent animation.
-const FloatingIngredient = memo(function FloatingIngredient({ data }: { data: Ingredient }) {
-  const [broken, setBroken] = useState(false);
-  if (broken) return null;
-
-  const filter = data.blur
-    ? `blur(${data.blur}px)`
-    : data.shadow
-    ? 'drop-shadow(0 10px 30px rgba(0,0,0,0.15))'
-    : undefined;
-
+function Rain({ pieces, className = '' }: { pieces: Piece[]; className?: string }) {
   return (
-    <motion.img
-      src={data.src}
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      onError={() => setBroken(true)}
-      className="absolute top-[-200px] select-none pointer-events-none"
-      style={{
-        left: `${data.left}%`,
-        width: data.size,
-        height: 'auto',
-        zIndex: data.z,
-        filter,
-        willChange: 'transform, opacity',
-        transform: 'translate3d(0,0,0)',
-      }}
-      initial={{ y: 0, x: 0, rotate: data.rotation, opacity: 0 }}
-      animate={{
-        y: ['0px', '110vh'],
-        x: data.drift,
-        rotate: data.rotateKeyframes,
-        opacity: [0, data.opacity, data.opacity, 0],
-      }}
-      transition={{
-        duration: data.duration,
-        delay: data.delay,
-        repeat: Infinity,
-        ease: 'linear',
-        opacity: {
-          duration: data.duration,
-          delay: data.delay,
-          repeat: Infinity,
-          ease: 'linear',
-          times: [0, 0.12, 0.85, 1],
-        },
-      }}
-    />
+    <div className={`intro-rain ${className}`} aria-hidden="true">
+      {pieces.map((p, i) => (
+        <div
+          key={i}
+          className={`intro-piece ${p.desktopOnly ? 'max-md:hidden' : ''}`}
+          style={{
+            '--x': `${p.x}%`,
+            '--size': `${p.size}px`,
+            '--tilt': `${p.tilt}deg`,
+            '--turn': p.spin < 0 ? '-360deg' : '360deg',
+            '--fall': `${p.fall}s`,
+            '--spin': `${Math.abs(p.spin)}s`,
+            // A negative delay starts the piece part-way down.
+            '--delay': `${-p.start * p.fall}s`,
+          } as CSSProperties}
+        >
+          <Image src={p.art} alt="" unoptimized loading="eager" fetchPriority="high" draggable={false} />
+        </div>
+      ))}
+    </div>
   );
-});
+}
 
-export default function Preloader({ onEnter }: { onEnter: () => void }) {
+const riseAfter = (seconds: number) => ({ '--rise-delay': `${seconds}s` }) as CSSProperties;
+
+export default function Preloader({
+  onLeave,
+  onEnter,
+}: {
+  onLeave: () => void; // the exit animation starts
+  onEnter: () => void; // …and has finished
+}) {
   const t = useT();
-  const [visible, setVisible] = useState(true);
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  // Generate on the client only — Math.random would mismatch SSR hydration.
+  // The visitor already tapped "Entrer" before hydration.
   useEffect(() => {
-    setIngredients(generateIngredients());
-  }, []);
+    if (rootRef.current?.dataset.leaving === undefined) return;
+    onLeave();
+    const id = setTimeout(onEnter, EXIT_MS);
+    return () => clearTimeout(id);
+  }, [onLeave, onEnter]);
 
   const handleEnter = () => {
-    setVisible(false);
-    setTimeout(onEnter, 1200);
+    if (rootRef.current) rootRef.current.dataset.leaving = '';
+    onLeave();
+    setTimeout(onEnter, EXIT_MS);
   };
 
-  if (!visible) {
-    return (
-      <motion.div
-        className="fixed inset-0 z-[9999] bg-[#DDA15E] pointer-events-none"
-        initial={{ opacity: 1 }}
-        animate={{ opacity: 0, scale: 0.96 }}
-        transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1] }}
-      />
-    );
-  }
-
   return (
-    <motion.div
-      className="fixed inset-0 z-[9999] overflow-hidden flex items-center justify-center"
-      style={{ background: '#DDA15E' }}
-      initial={{ opacity: 1 }}
+    // data-lenis-prevent stops the wheel from scrolling the page behind the intro.
+    // suppressHydrationWarning: the inline script may have set data-leaving already.
+    <div
+      ref={rootRef}
+      id="intro"
+      className="intro fixed inset-0 z-[9999] overflow-hidden flex items-center justify-center"
+      data-lenis-prevent
+      suppressHydrationWarning
     >
-      {/* Floating ingredients — 3 depth layers, cinematic slow drift */}
-      {ingredients.map((ing) => (
-        <FloatingIngredient key={ing.id} data={ing} />
-      ))}
+      {/* Runs as the HTML is parsed. On the client it is inert text (see Next's
+          "preventing flash before hydration" guide), where onClick takes over.
+          Must stay above the button: the parser then can't create the button until
+          this has run, so there is never a visible button that ignores taps. */}
+      <script
+        type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: EARLY_ENTER_SCRIPT }}
+      />
+
+      <Rain pieces={FAR} className="opacity-45" />
+      <Rain pieces={MIDDLE} />
+      <div className="intro-sugar" aria-hidden="true" />
+      <div className="intro-glow" aria-hidden="true" />
+      <Rain pieces={NEAR} />
 
       {/* Center Content */}
-      <div className="relative z-10 text-center flex flex-col items-center gap-8">
-        {/* Ornamental top line */}
-        <motion.div
-          className="flex items-center gap-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 1 }}
-        >
+      <div className="intro-content relative z-10 px-6 text-center flex flex-col items-center gap-8">
+        <div className="intro-rise flex items-center gap-4" style={riseAfter(0)}>
           <div className="w-16 h-px bg-[#FDC921]" />
           <span className="text-[#2E2118] text-xs tracking-[0.4em] font-sans uppercase">
             {t('preloader.atelier')}
           </span>
           <div className="w-16 h-px bg-[#FDC921]" />
-        </motion.div>
+        </div>
 
         {/* Logo / Brand Name */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="intro-rise" style={riseAfter(0.05)}>
           <h1 className="brand-latin font-serif text-[clamp(2.8rem,8vw,7rem)] font-light leading-[0.95] tracking-[0.06em] text-[#2E2118]">
             Les Merveilles
           </h1>
@@ -244,48 +173,33 @@ export default function Preloader({ onEnter }: { onEnter: () => void }) {
             </h2>
             <div className="w-8 h-px bg-[#FDC921]" />
           </div>
-        </motion.div>
+        </div>
 
-        {/* Tagline */}
-        <motion.p
-          className="font-sans text-xs tracking-[0.72em] font-medium text-[#2E2118]/75 uppercase"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1, duration: 1 }}
+        <p
+          className="intro-rise font-sans text-[11px] md:text-xs tracking-[0.14em] md:tracking-[0.72em] font-medium text-[#2E2118]/75 uppercase"
+          style={riseAfter(0.12)}
         >
           {t('preloader.tagline')}
-        </motion.p>
+        </p>
 
         {/* Ornamental divider */}
-        <motion.div
-          className="flex items-center gap-3"
-          initial={{ opacity: 0, scaleX: 0 }}
-          animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ delay: 1.2, duration: 0.8 }}
-        >
-          <div className="w-20 h-px bg-[#FDC921]/40" />
+        <div className="intro-rise flex items-center gap-3" style={riseAfter(0.18)}>
+          <div className="w-20 h-px bg-[#FDC921]/60" />
           <span className="text-[#FDC921] text-lg">✦</span>
-          <div className="w-20 h-px bg-[#FDC921]/40" />
-        </motion.div>
+          <div className="w-20 h-px bg-[#FDC921]/60" />
+        </div>
 
-        {/* Enter Button — solid yellow box, no hover fill */}
-        <motion.button
-          onClick={handleEnter}
-          className="mt-2 px-12 py-4 border border-[#FDC921] font-serif text-xs tracking-[0.25em] uppercase"
-          style={{ background: '#FDC921', color: '#2E2118' }}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.5, duration: 0.8 }}
-          whileHover={{
-            scale: 1.03,
-            boxShadow: '0 0 25px rgba(253,201,33,0.35)',
-            transition: { duration: 0.15 },
-          }}
-          whileTap={{ scale: 0.98, transition: { duration: 0.15 } }}
-        >
-          {t('preloader.enter')}
-        </motion.button>
+        <div className="intro-rise mt-2" style={riseAfter(0.22)}>
+          <button
+            id="intro-enter"
+            type="button"
+            onClick={handleEnter}
+            className="px-12 py-4 bg-[#FDC921] text-[#2E2118] font-serif text-sm font-medium tracking-[0.25em] uppercase cursor-pointer transition duration-200 hover:scale-[1.03] hover:shadow-[0_0_25px_rgba(253,201,33,0.45)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2E2118]"
+          >
+            {t('preloader.enter')}
+          </button>
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

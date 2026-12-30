@@ -53,3 +53,9 @@ Append-only. Add findings here instead of fixing-by-the-way. Each entry: date, a
 ---
 
 *Add new findings below this line with date prefix.*
+
+### 2026-12-30 — RESOLVED — Hero video removed
+- `herovid3.mp4` (42 MB) and its RAF loop are gone, replaced by the 3D calligraphy hero (ADR 0002). This closes "Hero video RAF loop is fragile" and the `three` part of "Dead dependencies"; R3F, drei and GSAP are still unused.
+
+### 2026-12-30 — LOW — `npm run lint` fails
+- 3 errors: `LanguageSwitcher.tsx:34`, `Navbar.tsx:45`, `Signature.tsx:60` (React Compiler rules). The build does not run lint, so it stays green.

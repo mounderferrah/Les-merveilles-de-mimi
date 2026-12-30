@@ -22,11 +22,10 @@ function stripLocalePrefix(pathname: string): string {
 
 interface LanguageSwitcherProps {
   mobile?: boolean;
-  onHero?: boolean; // true = dark hero bg, false = light scrolled navbar
   compact?: boolean; // short labels (FR/EN/AR) for the mobile top bar
 }
 
-export default function LanguageSwitcher({ mobile = false, onHero = false, compact = false }: LanguageSwitcherProps) {
+export default function LanguageSwitcher({ mobile = false, compact = false }: LanguageSwitcherProps) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -37,23 +36,10 @@ export default function LanguageSwitcher({ mobile = false, onHero = false, compa
     router.push(`/${newLocale}${path === '/' ? '' : path}`);
   }
 
-  // Separator color adapts to background. The mobile menu overlay is cream,
-  // so the mobile switcher uses the dark palette (not the dark-video one).
-  const separatorColor = mobile
-    ? 'rgba(46,33,24,0.25)'
-    : onHero
-    ? 'rgba(255,255,255,0.30)'
-    : 'rgba(46,33,24,0.20)';
-
-  // Inactive label color adapts to background
-  const inactiveColor = mobile
-    ? '#7A6A5A'
-    : onHero
-    ? 'rgba(255,255,255,0.55)'
-    : '#7A6A5A';
-
-  // Hover color adapts to background
-  const hoverClass = !mobile && onHero ? 'hover:text-[#FFFDF7]' : 'hover:text-[#2E2118]';
+  const separatorColor = mobile ? 'rgba(46,33,24,0.25)' : 'rgba(46,33,24,0.20)';
+  const activeColor = '#9A6E0F';
+  const inactiveColor = '#7A6A5A';
+  const hoverClass = 'hover:text-[#2E2118]';
 
   if (mobile) {
     return (
@@ -78,7 +64,7 @@ export default function LanguageSwitcher({ mobile = false, onHero = false, compa
               onClick={() => switchLocale(l)}
               className={`font-sans text-[12px] tracking-[0.15em] font-medium transition-colors duration-500 ${hoverClass}`}
               style={{
-                color: locale === l ? '#FDC921' : inactiveColor,
+                color: locale === l ? activeColor : inactiveColor,
                 fontWeight: locale === l ? 600 : 500,
               }}
               aria-label={`Switch to ${l}`}
@@ -108,7 +94,7 @@ export default function LanguageSwitcher({ mobile = false, onHero = false, compa
             onClick={() => switchLocale(l)}
             className={`font-sans text-[12px] tracking-[0.15em] font-medium transition-colors duration-500 ${hoverClass}`}
             style={{
-              color: locale === l ? '#FDC921' : inactiveColor,
+              color: locale === l ? activeColor : inactiveColor,
               fontWeight: locale === l ? 600 : 500,
               transition: 'color 500ms ease-out',
             }}

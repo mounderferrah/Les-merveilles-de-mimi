@@ -68,10 +68,6 @@ export default function Navbar() {
   }, [pathname]);
 
   const localePath = stripLocale(pathname);
-  const onHero = localePath === '/' && !scrolled;
-  // The mobile menu overlay is cream, so the logo + hamburger must go dark while
-  // it's open even when we're on the (dark) hero.
-  const navLight = onHero && !open;
 
   function isActive(link: NavLink): boolean {
     if (link.section === null) return localePath === '/collection';
@@ -98,9 +94,7 @@ export default function Navbar() {
           <span
             className="brand-latin font-serif text-[1.05rem] font-light tracking-[0.08em] transition-all duration-500 group-hover:opacity-70"
             style={{
-              color:      navLight ? '#FFFFFF' : '#2E2118',
-              textShadow: navLight ? '0 1px 12px rgba(0,0,0,0.5)' : 'none',
-              transition: 'color 300ms ease-out, text-shadow 300ms ease-out',
+              color: '#2E2118',
             }}
           >
             Les Merveilles
@@ -108,9 +102,7 @@ export default function Navbar() {
           <span
             className="brand-latin font-serif text-xs italic tracking-[0.2em]"
             style={{
-              color:      navLight ? '#FDC921' : '#9A6E0F',
-              textShadow: navLight ? '0 1px 12px rgba(0,0,0,0.4)' : 'none',
-              transition: 'color 300ms ease-out, text-shadow 300ms ease-out',
+              color: '#9A6E0F',
             }}
           >
             de Mimi
@@ -130,9 +122,7 @@ export default function Navbar() {
               >
                 <span
                   style={{
-                    color: active
-                      ? '#FDC921'
-                      : onHero ? '#FFFFFF' : '#2E2118',
+                    color: active ? '#9A6E0F' : '#2E2118',
                     transition: 'color 300ms ease-out',
                   }}
                 >
@@ -152,16 +142,14 @@ export default function Navbar() {
         {/* Right group — language switcher + Voir la Galerie CTA (unchanged position) */}
         <div className="hidden md:flex items-center gap-8">
           {/* Language switcher */}
-          <LanguageSwitcher onHero={onHero} />
+          <LanguageSwitcher />
 
           {/* Voir la Galerie CTA */}
           <a
             href={`/${locale}/collection`}
             className="group relative inline-flex items-center justify-center px-7 py-[10px] border border-[#FDC921] font-serif text-[12px] font-medium tracking-[0.3em] uppercase overflow-hidden hover:shadow-[0_0_22px_rgba(253,201,33,0.4)] transition-shadow duration-500"
             style={{
-              color:      onHero ? '#FFFFFF' : '#2E2118',
-              textShadow: onHero ? '0 1px 10px rgba(0,0,0,0.4)' : 'none',
-              transition: 'color 300ms ease-out, text-shadow 300ms ease-out, box-shadow 500ms',
+              color: '#2E2118',
             }}
           >
             <span className="relative z-10 group-hover:text-[#2E2118] transition-colors duration-500">
@@ -173,7 +161,7 @@ export default function Navbar() {
 
         {/* Mobile: quick language switch + hamburger */}
         <div className="flex items-center gap-4 md:hidden">
-          <LanguageSwitcher onHero={navLight} compact />
+          <LanguageSwitcher compact />
           <button
             onClick={() => setOpen(!open)}
             className="flex flex-col gap-[5px] p-2"
@@ -183,7 +171,7 @@ export default function Navbar() {
               <motion.span
                 key={pos}
                 className="w-6 h-px block"
-                style={{ background: navLight ? '#FFFFFF' : '#2E2118' }}
+                style={{ background: '#2E2118' }}
                 animate={
                   idx === 0 ? (open ? { rotate: 45,  y: 6  } : { rotate: 0, y: 0 }) :
                   idx === 1 ? (open ? { opacity: 0 } : { opacity: 1 }) :

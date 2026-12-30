@@ -8,7 +8,7 @@
 
 **Styling:** Tailwind CSS v4 utility classes exclusively. No CSS Modules, no styled-components, no `className` string builders (no `clsx` or `cn` used in practice despite `clsx` and `tailwind-merge` being installed). Inline `style` props used for dynamic values that Tailwind cannot express (e.g. `fontSize: 'clamp(...)'`, scroll-driven transform values, brand hex colors not in the Tailwind config).
 
-**Animation:** Framer Motion for all motion — `motion.*` elements, `useInView`, `useScroll`, `useTransform`, `useMotionValue`, `useSpring`, `AnimatePresence`. No CSS `@keyframes`. GSAP is installed but unused.
+**Animation:** Framer Motion for all motion — `motion.*` elements, `useInView`, `useScroll`, `useTransform`, `useMotionValue`, `useSpring`, `AnimatePresence`. No CSS `@keyframes`, with one deliberate exception: the intro (`Preloader.tsx`) is CSS-only, because Framer Motion renders `initial` (hidden) states into the HTML and nothing shows until hydration. GSAP is installed but unused.
 
 **State:** `useState` + `useEffect` inside components. No global state manager, no context, no Zustand/Redux.
 

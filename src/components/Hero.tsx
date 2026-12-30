@@ -1,50 +1,24 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import Link from 'next/link';
+import HeroCalligraphy from '@/components/HeroCalligraphy';
 import { useT, useLocale } from '@/i18n';
 
-export default function Hero() {
+// The words enter with CSS (`.hero-rise` in globals.css), timed from the moment the
+// intro starts to leave, so they never depend on JS having loaded.
+const riseAfter = (seconds: number) => ({ '--rise-delay': `${seconds}s` }) as CSSProperties;
+
+export default function Hero({ revealed }: { revealed: boolean }) {
   const t = useT();
   const locale = useLocale();
   const isAr = locale === 'ar'; // Arabic script needs larger sizes than tiny Latin labels
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const springX = useSpring(mouseX, { stiffness: 18, damping: 28 });
   const springY = useSpring(mouseY, { stiffness: 18, damping: 28 });
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Seamless native loop — restarts instantly when the video ends.
-    const startForward = () =>
-      video.play().catch((e) => console.error('[Hero] play() failed:', e));
-
-    const onError = () =>
-      console.error('[Hero] Video error — code:', video.error?.code, 'message:', video.error?.message);
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') startForward();
-    };
-
-    video.addEventListener('error', onError);
-    document.addEventListener('visibilitychange', onVisibility);
-
-    if (video.readyState >= 2) {
-      startForward();
-    } else {
-      video.addEventListener('loadeddata', startForward, { once: true });
-    }
-
-    return () => {
-      video.removeEventListener('loadeddata', startForward);
-      video.removeEventListener('error', onError);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -56,133 +30,94 @@ export default function Hero() {
   }, [mouseX, mouseY]);
 
   return (
-    <section
-      className="relative h-screen min-h-[700px] overflow-hidden flex items-center justify-center"
-      style={{ background: 'linear-gradient(160deg, #2a2017 0%, #15100b 100%)' }}
-    >
-
-      <video
-        ref={videoRef}
-        className="absolute inset-0 w-full h-full object-cover"
-        src="/herovid3.mp4"
-        poster="/hero-poster.jpg"
-        muted
-        loop
-        playsInline
-        preload="auto"
-      />
-
-      <div
-        className="absolute inset-0 z-[1] pointer-events-none"
-        style={{ background: 'rgba(0,0,0,0.15)', backdropFilter: 'blur(1px)' }}
-      />
+    <section className="hero relative h-screen min-h-[700px] overflow-hidden flex items-center justify-center">
+      <HeroCalligraphy revealed={revealed} contentRef={contentRef} />
+      <div className="hero-veil absolute inset-0 pointer-events-none" aria-hidden="true" />
 
       <motion.div
-        className="relative z-10 text-center px-6 select-none"
+        ref={contentRef}
+        className="hero-words relative z-10 text-center px-6 select-none text-[#2E2118]"
         style={{ x: springX, y: springY }}
       >
-        <motion.div
-          className="flex items-center justify-center gap-4 mb-8"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: 'easeOut', delay: 0.2 }}
-        >
-          <div className="w-10 h-px bg-[#FDC921]/60" />
-          <span
-            className={`font-sans tracking-[0.5em] text-white/90 uppercase ${isAr ? 'text-[15px]' : 'text-[10px]'}`}
-            style={{ textShadow: '0 1px 12px rgba(0,0,0,0.55)' }}
-          >
+        <div className="hero-rise flex items-center justify-center gap-4 mb-8" style={riseAfter(0.5)}>
+          <div className="w-10 h-px bg-[#C98A1B]" />
+          <span className={`font-sans font-medium tracking-[0.5em] uppercase ${isAr ? 'text-[15px]' : 'text-[10px]'}`}>
             {t('hero.badge')}
           </span>
-          <div className="w-10 h-px bg-[#FDC921]/60" />
-        </motion.div>
-
-        <div className="overflow-hidden mb-1">
-          <motion.h1
-            className="brand-latin font-serif text-white font-light leading-[0.88] tracking-[0.04em]"
-            style={{ fontSize: 'clamp(4rem, 12vw, 13rem)' }}
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.4 }}
-          >
-            Les Merveilles
-          </motion.h1>
+          <div className="w-10 h-px bg-[#C98A1B]" />
         </div>
 
-        <div className="overflow-hidden mb-10">
-          <motion.h1
-            className="brand-latin font-serif text-white italic font-light leading-[0.88] tracking-[0.08em]"
-            style={{ fontSize: 'clamp(2.8rem, 8vw, 9rem)' }}
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.56 }}
-          >
-            de Mimi
-          </motion.h1>
-        </div>
+        <h1 className="brand-latin font-serif">
+          <span className="block overflow-hidden mb-1">
+            <span
+              className="hero-line block leading-[0.95] tracking-[0.04em]"
+              style={{ fontSize: 'clamp(3.4rem, 11vw, 11.5rem)', ...riseAfter(0.55) }}
+            >
+              Les Merveilles
+            </span>
+          </span>
+          <span className="block overflow-hidden mb-9">
+            <span
+              className="hero-line block italic leading-[1.05] tracking-[0.08em] text-[#8A5A12]"
+              style={{ fontSize: 'clamp(2.6rem, 7vw, 7.5rem)', ...riseAfter(0.7) }}
+            >
+              de Mimi
+            </span>
+          </span>
+        </h1>
 
-        <motion.p
-          className={`font-sans text-white tracking-[0.22em] uppercase mb-1 ${isAr ? 'text-xl md:text-2xl' : 'text-sm'}`}
-          style={{ textShadow: '0 1px 12px rgba(0,0,0,0.55)' }}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: 'easeOut', delay: 0.85 }}
+        <p
+          className={`hero-rise font-sans font-medium tracking-[0.22em] uppercase mb-1 ${isAr ? 'text-xl md:text-2xl' : 'text-xs md:text-sm'}`}
+          style={riseAfter(0.95)}
         >
           {t('hero.subtitle')}
-        </motion.p>
-        <motion.p
-          className={`font-sans text-white/75 tracking-[0.18em] uppercase mb-14 ${isAr ? 'text-base md:text-lg' : 'text-xs'}`}
-          style={{ textShadow: '0 1px 12px rgba(0,0,0,0.5)' }}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: 'easeOut', delay: 0.95 }}
+        </p>
+        <p
+          className={`hero-rise font-sans text-[#5C3D2E] tracking-[0.18em] uppercase mb-11 ${isAr ? 'text-base md:text-lg' : 'text-[11px] md:text-xs'}`}
+          style={riseAfter(1.05)}
         >
           {t('hero.tagline')}
-        </motion.p>
+        </p>
 
-        <motion.div
-          className="flex flex-col sm:flex-row items-center justify-center gap-4"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: 'easeOut', delay: 1.1 }}
+        <div
+          className="hero-rise flex flex-col sm:flex-row items-center justify-center gap-4"
+          style={riseAfter(1.15)}
         >
           <Link
             href={`/${locale}/collection`}
-            className="group relative inline-flex items-center justify-center px-10 py-[14px] border border-[#FDC921] font-sans text-[11px] tracking-[0.4em] text-white uppercase overflow-hidden hover:shadow-[0_0_28px_rgba(253,201,33,0.35)] transition-shadow duration-500"
+            className={`group relative inline-flex items-center justify-center px-10 py-[15px] bg-[#FDC921] font-sans font-medium ${isAr ? 'text-[15px]' : 'text-[11px]'} tracking-[0.35em] uppercase overflow-hidden shadow-[0_12px_34px_rgba(138,90,18,0.28)]`}
           >
-            <span className="relative z-10 group-hover:text-[#2E2118] transition-colors duration-500">
+            <span className="relative z-10 group-hover:text-[#FDC921] transition-colors duration-500">
               {t('hero.discover')}
             </span>
-            <span className="absolute inset-0 bg-[#FDC921] scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
+            <span className="absolute inset-0 bg-[#2E2118] scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
           </Link>
 
           <Link
             href={`/${locale}#contact`}
-            className="inline-flex items-center justify-center px-10 py-[14px] border border-white/25 font-sans text-[11px] tracking-[0.4em] text-white/60 uppercase hover:border-white/60 hover:text-white transition-all duration-500"
+            className={`inline-flex items-center justify-center px-10 py-[14px] border border-[#2E2118]/35 bg-[#FBF4E8]/85 font-sans font-medium ${isAr ? 'text-[15px]' : 'text-[11px]'} tracking-[0.35em] uppercase hover:border-[#2E2118] hover:bg-[#FBF4E8] transition-colors duration-500`}
           >
             {t('hero.contact')}
           </Link>
-        </motion.div>
+        </div>
       </motion.div>
 
-      <motion.div
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-3"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1.2, ease: 'easeOut', delay: 1.8 }}
+      <div
+        className="hero-rise absolute bottom-8 inset-x-0 z-10 hidden md:flex flex-col items-center gap-3 pointer-events-none"
+        style={riseAfter(1.8)}
       >
-        <span className="font-sans text-[9px] tracking-[0.5em] text-white/30 uppercase">
+        <span className="font-sans text-[9px] font-medium tracking-[0.5em] text-[#2E2118] uppercase px-6 py-2 bg-[radial-gradient(closest-side,#FDF8EF_35%,transparent)]">
           {t('hero.scroll')}
         </span>
-        <div className="relative w-px h-12 overflow-hidden bg-white/10">
+        <div className="relative w-px h-10 overflow-hidden bg-[#2E2118]/15">
           <motion.div
-            className="absolute inset-x-0 bg-white/50"
+            className="absolute inset-x-0 bg-[#2E2118]/70"
             style={{ height: '50%', top: 0 }}
             animate={{ top: ['-50%', '150%'] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.4 }}
           />
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

@@ -113,3 +113,172 @@ html.lenis, html.lenis body {
   background: var(--gold);
   border-radius: 2px;
 }
+
+
+/* ── Intro (Preloader.tsx) ─────────────────────────────────────────────────────
+   Plain CSS on purpose: it plays from the first paint, before any JS has loaded.
+   Only transform and opacity are animated, so it stays off the main thread. */
+.intro {
+  --intro-scale: 1;
+  background: radial-gradient(ellipse at 50% 45%, #E6B273 0%, #DDA15E 50%, #CF8F4E 100%);
+}
+
+@media (max-width: 767px) {
+  .intro { --intro-scale: 0.7; }
+}
+
+/* No scrolling behind the intro… */
+body:has(.intro:not([data-leaving])) {
+  overflow: hidden;
+}
+/* …and no painting the hero nobody can see yet. Its 3D still loads and compiles, so
+   it is ready on "Entrer". */
+body:has(.intro:not([data-leaving])) main > section:first-of-type {
+  visibility: hidden;
+}
+
+.intro-rain,
+.intro-sugar,
+.intro-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Each piece falls at a constant speed… */
+.intro-piece {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: calc(var(--size) * var(--intro-scale));
+  margin-left: calc(var(--size) * var(--intro-scale) / -2);
+  animation: intro-fall var(--fall) linear var(--delay) infinite;
+}
+
+/* …while its picture turns around an off-centre point, which makes it sway. */
+.intro-piece img {
+  width: 100%;
+  height: auto;
+  user-select: none;
+  transform-origin: 34% 66%;
+  animation: intro-tumble var(--spin) linear infinite;
+}
+
+/* Falling icing sugar — inlined, so it is there before any image arrives.
+   The layer is one 460px tile taller than the screen and slides by one tile. */
+.intro-sugar {
+  top: -460px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='460' fill='%23FFFDF7'%3E%3Ccircle cx='4' cy='420' r='0.6' opacity='0.8'/%3E%3Ccircle cx='135' cy='99' r='2.1' opacity='0.8'/%3E%3Ccircle cx='334' cy='245' r='2.1' opacity='0.8'/%3E%3Ccircle cx='153' cy='344' r='1.7' opacity='0.5'/%3E%3Ccircle cx='313' cy='291' r='0.6' opacity='0.5'/%3E%3Ccircle cx='373' cy='113' r='0.6' opacity='0.4'/%3E%3Ccircle cx='320' cy='28' r='1.3' opacity='0.5'/%3E%3Ccircle cx='421' cy='369' r='1.6' opacity='0.6'/%3E%3Ccircle cx='60' cy='236' r='1.5' opacity='0.5'/%3E%3Ccircle cx='421' cy='315' r='2.1' opacity='0.5'/%3E%3Ccircle cx='416' cy='415' r='0.9' opacity='0.8'/%3E%3Ccircle cx='172' cy='156' r='0.6' opacity='0.6'/%3E%3Ccircle cx='382' cy='154' r='0.6' opacity='0.8'/%3E%3Ccircle cx='73' cy='139' r='1.4' opacity='0.8'/%3E%3Ccircle cx='428' cy='256' r='0.6' opacity='0.8'/%3E%3Ccircle cx='334' cy='401' r='0.7' opacity='0.8'/%3E%3Ccircle cx='30' cy='128' r='1.2' opacity='0.7'/%3E%3Ccircle cx='257' cy='234' r='0.7' opacity='0.5'/%3E%3Ccircle cx='194' cy='91' r='0.7' opacity='0.6'/%3E%3Ccircle cx='415' cy='29' r='0.6' opacity='0.7'/%3E%3Ccircle cx='237' cy='79' r='1.5' opacity='0.7'/%3E%3Ccircle cx='169' cy='196' r='1.1' opacity='0.4'/%3E%3Ccircle cx='154' cy='244' r='0.6' opacity='0.8'/%3E%3Ccircle cx='282' cy='109' r='0.6' opacity='0.7'/%3E%3Ccircle cx='414' cy='211' r='2.1' opacity='0.4'/%3E%3Ccircle cx='232' cy='315' r='2.1' opacity='0.8'/%3E%3Ccircle cx='324' cy='118' r='2.5' opacity='0.8'/%3E%3Ccircle cx='269' cy='162' r='1.7' opacity='0.6'/%3E%3Ccircle cx='54' cy='374' r='0.7' opacity='0.7'/%3E%3Ccircle cx='39' cy='188' r='2.1' opacity='0.5'/%3E%3Ccircle cx='73' cy='39' r='0.7' opacity='0.6'/%3E%3Ccircle cx='454' cy='103' r='2.1' opacity='0.6'/%3E%3Ccircle cx='290' cy='69' r='0.8' opacity='0.7'/%3E%3Ccircle cx='211' cy='272' r='1.6' opacity='0.5'/%3E%3C/svg%3E");
+  animation: intro-sugar 17s linear infinite;
+}
+
+/* Warm light behind the wordmark: keeps it readable as ingredients pass. */
+.intro-glow {
+  background: radial-gradient(
+    ellipse min(620px, 74vw) 330px at 50% 48%,
+    rgba(232, 182, 120, 0.94) 0%,
+    rgba(232, 182, 120, 0.82) 45%,
+    rgba(230, 178, 115, 0) 100%
+  );
+}
+
+.intro-rise {
+  animation: intro-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay) backwards;
+}
+
+/* Exit: the words lift away, the ingredients drop, the hero fades in behind. */
+.intro-content {
+  transition: opacity 0.4s ease-out, transform 0.5s ease-in;
+}
+.intro-rain {
+  transition: transform 1.1s cubic-bezier(0.5, 0, 0.9, 0.5);
+}
+.intro[data-leaving] {
+  pointer-events: none;
+  animation: intro-leave 1.1s ease-in-out forwards;
+}
+.intro[data-leaving] .intro-content {
+  opacity: 0;
+  transform: translateY(-24px);
+}
+.intro[data-leaving] .intro-rain {
+  transform: translateY(70vh);
+}
+
+@keyframes intro-fall {
+  from { transform: translate3d(0, -140%, 0); }
+  to   { transform: translate3d(0, calc(100vh + 40%), 0); }
+}
+@keyframes intro-tumble {
+  from { transform: rotate(var(--tilt)); }
+  to   { transform: rotate(calc(var(--tilt) + var(--turn))); }
+}
+@keyframes intro-sugar {
+  to { transform: translate3d(0, 460px, 0); }
+}
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@keyframes intro-leave {
+  0%, 20% { opacity: 1; }
+  100%    { opacity: 0; visibility: hidden; }
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────────── */
+.hero {
+  background: radial-gradient(ellipse at 50% 45%, #FDF8EF 0%, #FBF4E8 45%, #F3E6D0 100%);
+}
+/* The flat drawing, then the same drawing in 3D laid exactly over it. */
+.hero-ink {
+  -webkit-mask-image: radial-gradient(ellipse 48% 46% at 50% 50%, rgba(0, 0, 0, 0.1) 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 48% 46% at 50% 50%, rgba(0, 0, 0, 0.1) 55%, #000 100%);
+  transition: opacity 0.7s ease-out;
+}
+.hero-canvas {
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}
+.hero-sheet[data-live="true"] .hero-ink { opacity: 0; }
+.hero-sheet[data-live="true"] .hero-canvas { opacity: 1; }
+
+/* Quiet paper under the navbar, and a soft hand-over to the next section. */
+.hero-veil {
+  background:
+    linear-gradient(to bottom, rgba(251, 244, 232, 0.97) 0, rgba(251, 244, 232, 0.9) 62px, rgba(251, 244, 232, 0) 150px),
+    linear-gradient(to top, #FFFDF7 0, rgba(255, 253, 247, 0) 150px);
+}
+
+/* A breath of clean paper behind the words. */
+.hero-words::before {
+  content: '';
+  position: absolute;
+  inset: -9% -7%;
+  z-index: -1;
+  background: radial-gradient(ellipse 50% 50%, rgba(253, 248, 239, 0.88) 0%, rgba(253, 248, 239, 0.74) 58%, rgba(253, 248, 239, 0) 100%);
+}
+
+.hero-rise {
+  animation: intro-rise 1s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay) backwards;
+}
+.hero-line {
+  animation: hero-line 1.2s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay) backwards;
+}
+/* Hold the words until the intro starts to leave, then play them from the top. */
+body:has(.intro:not([data-leaving])) :is(.hero-rise, .hero-line) {
+  animation: none;
+}
+@keyframes hero-line {
+  from { transform: translateY(105%); }
+}
+
+/* Reduced motion: the same scene, held still at each piece's starting position. */
+@media (prefers-reduced-motion: reduce) {
+  .intro-piece,
+  .intro-piece img,
+  .intro-sugar { animation-play-state: paused; }
+  .intro-rise,
+  .hero-rise,
+  .hero-line { animation: none; }
+  .intro-content,
+  .intro-rain { transition: none; }
+}

@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { useCallback, useState } from 'react';
 import { isInitialDocumentLoad } from '@/lib/useInitialLoad';
 import Preloader from '@/components/Preloader';
 import Navbar from '@/components/Navbar';
@@ -20,24 +19,19 @@ export default function Home() {
   // should jump straight to the section.
   const [showIntro, setShowIntro] = useState(isInitialDocumentLoad);
 
-  useEffect(() => {
-    document.body.style.overflow = showIntro ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [showIntro]);
+  // True from the moment the intro starts to leave: the hero's cue to come alive.
+  const [revealed, setRevealed] = useState(!showIntro);
 
-  const handleEnter = () => {
-    setShowIntro(false);
-  };
+  const handleLeave = useCallback(() => setRevealed(true), []);
+  const handleEnter = useCallback(() => setShowIntro(false), []);
 
   return (
     <>
-      <AnimatePresence>
-        {showIntro && <Preloader onEnter={handleEnter} />}
-      </AnimatePresence>
+      {showIntro && <Preloader onLeave={handleLeave} onEnter={handleEnter} />}
 
       <main>
         <Navbar />
-        <Hero />
+        <Hero revealed={revealed} />
         <Story />
         <Numbers />
         <RibbonGallery />

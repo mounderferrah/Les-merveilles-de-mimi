@@ -43,6 +43,11 @@ Choices worth keeping:
 Four hand-written shader scenes to look after. After any change, check desktop, phone, `/ar`,
 reduced motion and a browser without WebGL. Shader errors show only at run time: open the page.
 
+**Shaders: never `pow`, `sqrt`, `inversesqrt` or `log` of 0 or less.** Computers answer 0; some phones answer "not a number", which is
+drawn solid black (the intro's honey, found on the owner's phone on 2026-12-31). Write `pow(max(x,1e-5),y)`. A computer cannot
+show this fault by itself: to look for it, replace these functions through `shaderSource` with ones that return
+`uintBitsToFloat(0x7fc00000u)` for such values, in the page and in every worker script.
+
 To redraw the pictures:
 
 ```bash

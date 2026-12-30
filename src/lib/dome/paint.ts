@@ -37,7 +37,7 @@ float field(vec2 p){
 // A ring of petals with pointed tips, open in the middle
 float petals(vec2 q,float r0,float r1,float n,float turn){
   float r=length(q),a=atan(q.x,-q.y)+turn,f=abs(fract(a*n/(2.*PI))-.5)*2.;
-  float tip=r1*(1.-.17*pow(f,1.3)-.05*smoothstep(.7,1.,f));
+  float tip=r1*(1.-.17*pow(max(f,1e-5),1.3)-.05*smoothstep(.7,1.,f));
   return min(tip-r,r-r0);
 }
 // Edge of a line, never sharper than a drawn pixel: thin lines stay whole when the picture gets coarser

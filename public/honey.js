@@ -30,6 +30,9 @@ const NOISE = `
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
 
+// In every shader here: never pow() or sqrt() of 0 or less. Computers answer 0, some phones answer
+// "not a number", which is drawn black. Hence the max(…,1e-5) below.
+
 // Pass 1 — where is there honey? (distance to its edge, and how much of it is left)
 const SHAPE = `#version 300 es
 precision highp float;
@@ -83,7 +86,7 @@ void main(){
   vec4 col=vec4(vec3(.42,.19,.02)*.36*s1,.36*s1);col.rgb+=vec3(.95,.56,.10)*s2*.30;
   if(a>0.){
     vec2 p=(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)-V.xy)/V.z;
-    float u=textureLod(U,uv,0.).x,H=sqrt(2.*max(u,0.));
+    float u=textureLod(U,uv,0.).x,H=sqrt(2.*max(u,1e-6));
     vec2 g=vec2(textureLod(U,uv+vec2(o.x,0),0.).x-textureLod(U,uv-vec2(o.x,0),0.).x,textureLod(U,uv-vec2(0,o.y),0.).x-textureLod(U,uv+vec2(0,o.y),0.).x)*z*.5;
     vec3 n=normalize(vec3(-g,H*.95+.12));
     // Slow folds in the running honey
@@ -93,7 +96,7 @@ void main(){
     vec3 d=B*exp(-vec3(.11,.56,2.5)*(T+.42));
     // Light comes in at the top left, gathers inside and leaves at the lower right
     vec2 ld=normalize(vec2(-.55,-.83));
-    d+=vec3(1.,.66,.13)*pow(max(dot(n.xy,-ld),0.),1.5)*.60*(1.-exp(-T*4.));
+    d+=vec3(1.,.66,.13)*pow(max(dot(n.xy,-ld),1e-5),1.5)*.60*(1.-exp(-T*4.));
     vec2 d3=vec2(p.x*.030,p.y*.006-t*.5);
     float ca=mix(vn(p*.026+n.xy*.7+vec2(t*.10,-t*.12)),vn(d3)*.6+vn(d3*2.3+5.)*.4,L);
     d+=vec3(1.,.66,.17)*ca*ca*mix(.22,.42,L)*(1.-exp(-T*3.));
@@ -102,7 +105,7 @@ void main(){
     vec3 r=reflect(vec3(0,0,-1),n);vec2 q=r.xy/(1.+r.z),w=q-vec2(-.33,-.47);w.x+=w.y*.20;
     float win=smoothstep(.17,.11,abs(w.x))*smoothstep(.17,.09,abs(w.y)),low=smoothstep(.36,.0,length((q-vec2(.42,.58))*vec2(1.,1.4)));
     float strip=smoothstep(.11,.0,abs(q.x+.40+q.y*.06))*smoothstep(.62,.25,abs(q.y+.04))*smoothstep(3.5,8.,H); // and a slim one beside it: a line of light down every stream
-    d+=vec3(1.,.95,.82)*strip*.48+vec3(1.,.97,.90)*win*.92+vec3(1.,.82,.42)*low*.40+vec3(1.,.92,.74)*pow(1.-n.z,4.)*.22;
+    d+=vec3(1.,.95,.82)*strip*.48+vec3(1.,.97,.90)*win*.92+vec3(1.,.82,.42)*low*.40+vec3(1.,.92,.74)*pow(max(1.-n.z,1e-5),4.)*.22;
     col=mix(col,vec4(d,1.),a);
   }
   O=col;

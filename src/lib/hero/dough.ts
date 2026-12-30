@@ -96,10 +96,10 @@ uniform sampler2D T;uniform vec2 Z,L;uniform float D,U;in vec2 l,w;flat in vec4 
 ${NOISE}
 // Distance to the dough and its height: a ball that pours itself into the strokes
 vec2 dh(vec2 p){
-  vec2 m=texture(T,(f.xy+p)/Z).xy;float q=length(p-b.xy),r=s.y*sqrt(max(0.,1.-s.x*1.1)),front=q-mix(s.y*.3,b.z+9.,s.x),ball=q-r;
+  vec2 m=texture(T,(f.xy+p)/Z).xy;float q=length(p-b.xy),r=s.y*sqrt(max(1e-6,1.-s.x*1.1)),front=q-mix(s.y*.3,b.z+9.,s.x),ball=q-r;
   float h=max(8.-abs(m.x-front),0.)/8.,g=max(m.x,front)+h*h*2.;h=max(7.-abs(g-ball),0.)/7.;
   float d=min(g,ball)-h*h*1.75-s.z,k=clamp(-d/2.4,0.,1.),n=clamp(-ball/max(r,.1),0.,1.);
-  float drop=m.y*.92*smoothstep(1.,-9.,front)+1.6*sqrt(1.-(1.-k)*(1.-k)),dome=r*.85*sqrt(1.-(1.-n)*(1.-n));
+  float drop=m.y*.92*smoothstep(1.,-9.,front)+1.6*sqrt(max(1e-6,1.-(1.-k)*(1.-k))),dome=r*.85*sqrt(max(1e-6,1.-(1.-n)*(1.-n)));
   h=max(2.5-abs(drop-dome),0.)/2.5;return vec2(d,max(drop,dome)+h*h*.6);
 }
 void main(){
@@ -131,7 +131,7 @@ void main(){
     col=mix(col,col*vec3(1.05,.965,.83),e.y*.6);
     vec3 r=reflect(vec3(0,0,-1),n);vec2 h=r.xy/(1.+max(r.z,-.5))-L*.12,v=h-vec2(-.30,-.46);v.x+=v.y*.2;
     float win=smoothstep(.20,.12,abs(v.x))*smoothstep(.17,.09,abs(v.y)),low=smoothstep(.36,0.,length((h-vec2(.36,.62))*vec2(1.,1.5)));
-    col+=(vec3(1.,.95,.82)*win*.74+vec3(1.,.78,.40)*low*.30+vec3(1.,.90,.70)*smoothstep(.16,0.,length(h-vec2(-.12,-.22)))*.20+vec3(1.,.82,.46)*pow(1.-clamp(n.z,0.,1.),3.)*.20)*e.y;
+    col+=(vec3(1.,.95,.82)*win*.74+vec3(1.,.78,.40)*low*.30+vec3(1.,.90,.70)*smoothstep(.16,0.,length(h-vec2(-.12,-.22)))*.20+vec3(1.,.82,.46)*pow(clamp(1.-n.z,1e-5,1.),3.)*.20)*e.y;
   }
   O=vec4(col,1.)*a;
 }`;

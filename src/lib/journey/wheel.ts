@@ -48,7 +48,7 @@ vec4 gold(vec2 q,float r,float th,float px,float turn){
 }
 void main(){
   vec2 fc=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),p=(fc-C)/K,q=p-vec2(0,LINE);float px=1./K;
-  float m=V*dot(p,p)-2.*p.y,kr=sqrt(max(0.,1.+V*m)),n=m/(1.+kr),th=atan(V*p.x,1.-V*p.y)/(V*LINE),r=LINE+n;
+  float m=V*dot(p,p)-2.*p.y,kr=sqrt(max(1e-6,1.+V*m)),n=m/(1.+kr),th=atan(V*p.x,1.-V*p.y)/(V*LINE),r=LINE+n;
   vec2 out1=vec2(V*p.x,V*p.y-1.)/max(kr,1e-3),lt=(P-C)/K-vec2(0,LINE);
   const float r1=RIM+THIN,r2=r1+TALL,r3=OUTER;
   float drawn=T*1.12-abs(th)/PI;if(V*LINE<.98)drawn=1.;

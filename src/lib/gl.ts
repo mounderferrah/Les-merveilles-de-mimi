@@ -54,7 +54,7 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*vn(p);p=mat2(.8,.6,-
 export const GILD = `
 vec3 gild(vec3 c,vec2 q,vec2 light,float grain){
   float g=smoothstep(.20,.36,c.r-c.b)*smoothstep(.30,.20,c.r-c.g)*smoothstep(.35,.6,c.r);
-  float a=abs(dot(normalize(q+1e-4),normalize(light+vec2(1e-4,2e-4))));
+  float a=max(abs(dot(normalize(q+1e-4),normalize(light+vec2(1e-4,2e-4)))),1e-5);
   float sheen=pow(a,14.)*.8+pow(a,3.)*.10,spark=smoothstep(.80,1.,grain)*(.3+sheen*1.5);
   return c*(1.+g*(sheen*.42+spark*.30))+g*vec3(1.,.90,.66)*(sheen*.15+spark*.12);
 }`;

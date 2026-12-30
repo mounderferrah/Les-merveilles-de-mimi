@@ -74,7 +74,7 @@ float shade(vec3 w,vec3 n){
 vec3 print(vec3 c){
   float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;
   float p=max(c.r,max(c.g,c.b));if(p>.76){float q=1.-.0576/(p+.24-.76);c*=q/p;c=mix(c,vec3(q),1.-1./(.15*(p-q)+1.));}
-  return mix(c*12.92,1.055*pow(max(c,0.),vec3(.41666))-.055,step(.0031308,c));
+  return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41666))-.055,step(.0031308,c));
 }`;
 const GRAIN = `
 float gr( vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0,57,113,170)+dot(i,vec3(1,57,113));vec4 u=fract(sin(a)*43758.5453),v=fract(sin(a+1.)*43758.5453);vec4 m=mix(u,v,f.x);vec2 n=mix(m.xz,m.yw,f.y);return mix(n.x,n.y,f.z);}`;
@@ -93,7 +93,7 @@ void main(){
     float h=gr(vO*17.)*.6+gr(vO*39.)*.4;vec3 dx=dFdx(vW),dy=dFdy(vW),a=cross(dy,n),b=cross(n,dx);float det=dot(dx,a);
     n=normalize(abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b)*g*.014);
   }
-  float rough=vS.x,sun=dot(n,L),lit=shade(vW,n),nv=max(dot(n,V),0.),open=mix(.42,1.,smoothstep(-.1,.75,vUp+n.y*.35));
+  float rough=vS.x,sun=dot(n,L),lit=shade(vW,n),nv=clamp(dot(n,V),1e-5,.99999),open=mix(.42,1.,smoothstep(-.1,.75,vUp+n.y*.35));
   vec3 r=reflect(-V,n),glint,fire=candle(vW,n,r,rough,glint);
   // Paste and sugar let some light in: the edge between light and shade is soft and warm
   float d=max(0.,sun)*lit,soft=max(0.,(sun+.35)/1.35)*mix(.35,1.,lit);
@@ -102,7 +102,7 @@ void main(){
   if(vS.y<0.){
     // Tea is clear: the room shows through it, mirrored as in any round glass, and golden where it is thin
     vec2 q=(vec2(gl_FragCoord.x,uPage-gl_FragCoord.y)-uAt.xy)/uAt.z+vec2(-n.x*150.,-18.);
-    float thick=.30+1.5*pow(nv,1.3);vec3 room=pow(texture(uPhoto,q/vec2(${ROOM.width}.,${ROOM.height}.),2.5).rgb,vec3(2.2));
+    float thick=.30+1.5*pow(nv,1.3);vec3 room=pow(max(texture(uPhoto,q/vec2(${ROOM.width}.,${ROOM.height}.),2.5).rgb,1e-5),vec3(2.2));
     c=(room*1.25+vec3(.9,.5,.2)*uFire*.10*smoothstep(.0,1.,n.x))*exp(-vec3(.20,.72,2.3)*thick)*mix(1.,vC.r/.4,.5)+vec3(.30,.13,.03)*max(0.,sun)*.3;
   }
   float f=mix(.085,.04,smoothstep(.1,.3,rough))+.75*pow(1.-nv,5.)*(1.-rough);
@@ -134,7 +134,7 @@ void main(){
   vec2 wave=vec2(vn(vO.xz*2.3),vn(vO.zx*2.3+9.))-.5,s=vec2(hx,hy)*2.1+wave*.05;
   n=normalize(n-vec3(s.x*uTurn.x+s.y*uTurn.y,0.,s.y*uTurn.x-s.x*uTurn.y)*step(.2,abs(n.y)));
   float worn=vn(vO.xz*1.1+3.)*.6+vn(vO.xz*4.7)*.4,deep=1.-smoothstep(.02,.36,h),rough=mix(.23,.40,worn)+deep*.28+(1.-smoothstep(.45,.8,h))*.07;
-  float lit=shade(vW,n),sun=max(dot(n,L),0.),nv=max(dot(n,V),0.);
+  float lit=shade(vW,n),sun=max(dot(n,L),0.),nv=clamp(dot(n,V),1e-5,.99999);
   vec3 r=reflect(-V,n),glint,fire=candle(vW,n,r,rough,glint),see=around(r,rough)*mix(.72,1.,lit);
   // The gâteaux stand in the way of the light, and show in the metal
   vec2 rl=vec2(r.x*uTurn.x-r.z*uTurn.y,r.z*uTurn.x+r.x*uTurn.y);
@@ -148,7 +148,7 @@ void main(){
   metal=mix(metal,vec3(.13,.06,.02),deep*.9);
   // A dish turned on the lathe catches light in two opposite fans
   vec3 t=normalize(vec3(-vW.z,0.,vW.x)+1e-4),hs=normalize(L+V),hc=normalize(normalize(uCandle-vW)+V);
-  float fan=pow(max(0.,1.-dot(t,hs)*dot(t,hs)),70.)*lit,ember=pow(max(0.,1.-dot(t,hc)*dot(t,hc)),46.)*uFire;
+  float fan=pow(max(1e-5,1.-dot(t,hs)*dot(t,hs)),70.)*lit,ember=pow(max(1e-5,1.-dot(t,hc)*dot(t,hc)),46.)*uFire;
   vec3 sheen=(vec3(1.,.90,.72)*fan*.85+vec3(1.,.58,.24)*ember*.55)*smoothstep(.12,.5,length(p))*(.55+.45*worn)*up;
   metal+=(1.-metal)*pow(1.-nv,5.)*.6;
   vec3 h2v=normalize(L+V);float a2=rough*rough;a2*=a2;float nh=max(dot(n,h2v),0.),q=nh*nh*(a2-1.)+1.;
@@ -169,7 +169,7 @@ const float D=${FAR.toFixed(1)},CE=${Math.cos(VIEW).toFixed(5)},SE=${Math.sin(VI
 ${LIGHTING}
 void main(){
   vec3 V=normalize(EYE-vW),n=normalize(vN);float side=dot(n,V)<0.?-1.:1.;n*=side;
-  float nv=dot(n,V),f=.05+.95*pow(1.-nv,3.6),rim=smoothstep(.10,.02,abs(vUp-2.87))+smoothstep(.10,.02,abs(vUp-.06));
+  float nv=clamp(dot(n,V),1e-5,.99999),f=.05+.95*pow(1.-nv,3.6),rim=smoothstep(.10,.02,abs(vUp-2.87))+smoothstep(.10,.02,abs(vUp-.06));
   float a=atan(vO.z,vO.x)*9./3.14159,u=abs(fract(a)-.5)*2.,y=vUp;
   // Gold: two lines, and a row of small arches with a dot in each
   float gold=smoothstep(.035,.012,abs(y-2.55))+smoothstep(.035,.012,abs(y-1.42)),arch=1.55+.74*sqrt(max(0.,1.-u*u*.92));
@@ -203,7 +203,7 @@ void main(){
     // The glass and the lace around it brighten and dim with the flame
     float warm=exp(-far*far/7200.);
     c*=1.+(uFire-1.)*vec3(.34,.38,.46)*warm*1.5;
-    float t=f.y/uTall,b=clamp(t,0.,1.);
+    float t=f.y/uTall,b=clamp(t,1e-4,.9999);
     float x=f.x-uBend*pow(b,1.7)-(vn(vec2(f.y*.045-uT*3.4,uT*.7))-.5)*7.*b*b;
     float w=16.5*pow(b,.40)*pow(1.-b,.80)*1.36+.01,e=abs(x)/w;
     float body=smoothstep(1.,.30,e)*step(0.,t)*step(t,1.)*smoothstep(0.,.10,t);

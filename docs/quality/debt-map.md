@@ -95,3 +95,6 @@ Append-only. Add findings here instead of fixing-by-the-way. Each entry: date, a
 
 ### 2026-12-31 — LOW — Videos of the latest creations are links
 - The arches show a photo and open Instagram. Playing the videos in place needs the video files.
+
+### 2026-12-31 — RESOLVED — Honey turned black on a phone
+- `public/honey.js` raised 0 to a power, which some phone graphics chips answer with "not a number". All shaders are guarded now; the rule and the way to test it are in ADR 0003. Not covered by an automatic check.
